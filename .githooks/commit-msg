@@ -1,0 +1,26 @@
+#!/bin/sh
+
+commit_message=$(sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' "$1" | head -n 1)
+
+if printf '%s\n' "$commit_message" | grep -Eq '^(feat|fix|docs|refactor|test|chore)(\([^()]+\))?!?: .+'; then
+    exit 0
+fi
+
+cat >&2 <<'EOF'
+Commit rechazado: usa esta estructura:
+  <tipo>(<ámbito>): <descripción>
+
+Tipos disponibles:
+  feat      Nueva funcionalidad
+  fix       Corrección de un error
+  docs      Cambios en documentación
+  refactor  Reorganización sin cambiar el comportamiento
+  test      Añadir o modificar pruebas
+  chore     Mantenimiento o configuración
+
+Ejemplos:
+  feat(threads): añade creación de hilos
+  fix(queue): evita acceder a una cola vacía
+  docs: actualiza el README
+EOF
+exit 1
