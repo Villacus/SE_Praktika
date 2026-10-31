@@ -1,8 +1,11 @@
 // Definizioak eta Datu egiturak
 
-#define CLKFREQ
-#define TIMERFREQ
-#define DURATION
+extern __uint8_t cpus;
+extern __uint8_t cores;
+extern __uint8_t hwthreads;
+extern __uint8_t clkfreq;
+extern __uint8_t timerfreq;
+extern __uint8_t duration;
 
 
 typedef struct {
@@ -12,8 +15,13 @@ typedef struct {
 
 typedef struct Node {
     PCB dat;
-    struct Node *hurrengoa;
-} ProcessQueue;
+    struct Node *next;
+} Node;
+
+struct ProcessQueue {
+    Node *head;
+    Node *tail;
+};
 
 typedef struct {
     int cpu;
@@ -21,3 +29,4 @@ typedef struct {
     int hwthreads;
 } Machine;
 
+extern struct ProcessQueue *ProcessQueue;
