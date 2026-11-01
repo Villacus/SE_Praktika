@@ -1,9 +1,7 @@
-#ifndef THREADS_H
-#define THREADS_H
-
 void *thread_clock(void *arg);
 void *timer(void *arg);
-void ProcessGenerator(void);
-void scheduler(void);
-
-#endif
+void *ProcessGenerator(void *arg);
+void *scheduler(void*arg);
+void* dispatcher(void* arg);
+int threads_init(uint8_t *clkfreq, uint8_t *timerfreq);
+void threads_cleanup(void);
