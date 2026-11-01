@@ -1,3 +1,6 @@
 # SE_Praktika
 
-[[link]](https://prod.liveshare.vsengsaas.visualstudio.com/join?EB0C3AB8EE076726D212495D440FEF5C966D)
+compile:
+```bash
+    gcc -DDEBUG -Wall -pthread main.c threads.c -o main
+```
