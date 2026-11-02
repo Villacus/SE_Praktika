@@ -6,24 +6,17 @@
 #include "structures.h"
 #include "threads.h"
 
-ProcessQueue_t *ProcessQueue = NULL;
-uint8_t cpus = 2;
-uint8_t cores = 4;
-uint8_t hwthreads = 2;
-uint8_t clkfreq = 1;
-uint8_t timerfreq = 5;
-uint8_t duration = 100;
+static ProcessQueue_t *ProcessQueue = NULL;
+static uint8_t cpus = 2;
+static uint8_t cores = 4;
+static uint8_t hwthreads = 2;
+static uint8_t clkfreq = 1;
+static uint8_t timerfreq = 5;
+static uint8_t duration = 100;
 
 int init_params(int argc, char *argv[]) {
     if (argc < 2) {
-        printf("Initializing with default values:\n"
-        "  -cpus %d        (Number of CPUs in the machine)\n"
-        "  -cores %d       (Number of cores per CPU)\n"
-        "  -hwthreads %d   (Number of HW-threads per core)\n"
-        "  -clock-freq %d  (Clock frequency (Hz))\n"
-        "  -timer-freq %d  (Clock cycles between ticks)\n"
-        "  -duration %d    (Simulation duration in cycles)\n",
-        2, 4, 2, 1, 5, 100);
+        printf("Initializing with default values:\n");
     }
 
     for(int i=1; i<argc; i+=2){
@@ -59,13 +52,15 @@ int init_params(int argc, char *argv[]) {
 }
 
 int init() {
-    if (threads_init(&clkfreq, &timerfreq, &ProcessQueue) != 0) {
+    if (threads_init(&clkfreq, &timerfreq, ProcessQueue) != 0) {
         return 1;
     }
 
     ProcessQueue = malloc(sizeof(ProcessQueue));
     ProcessQueue->head = NULL;
     ProcessQueue->tail = NULL;
+
+    //TODO: machine initialization
 
     return 0;
 }
@@ -74,6 +69,7 @@ int end() {
     // Clean up resources and terminate threads
     threads_cleanup();
     free(ProcessQueue);
+    //TODO: machine liberation
     return 0;
 }
 
