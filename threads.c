@@ -21,7 +21,10 @@ static pthread_t process_generator_thread;
 static pthread_t scheduler_thread;
 static pthread_t dispatcher_thread;
 
+static uint8_t THREAD_QUANTITY;
+
 static uint8_t done = 0, tenp_kop = 0;
+
 
 
 void* thread_clock(void* arg) {
@@ -155,6 +158,13 @@ int threads_init(uint8_t *clkfreq, uint8_t *timerfreq, ProcessQueue_t *ProcessQu
     if (pthread_create(&dispatcher_thread, NULL, dispatcher, NULL) != 0) {
         perror("Error creating dispatcher thread");
         return 1;
+    }
+
+    for (int i = 0; i < THREAD_QUANTITY; i++) {
+        if (pthread_create(&dispatcher_thread, NULL, dispatcher, NULL) != 0) {
+            perror("Error creating dispatcher thread");
+            return 1;
+        }
     }
     
     return 0;
