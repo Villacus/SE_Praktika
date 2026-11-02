@@ -52,13 +52,13 @@ int init_params(int argc, char *argv[]) {
 }
 
 int init() {
-    if (threads_init(&clkfreq, &timerfreq, ProcessQueue) != 0) {
-        return 1;
-    }
-
     ProcessQueue = malloc(sizeof(ProcessQueue));
     ProcessQueue->head = NULL;
     ProcessQueue->tail = NULL;
+
+    if (threads_init(&clkfreq, &timerfreq, ProcessQueue) != 0) {
+        return 1;
+    }
 
     //TODO: machine initialization
 
