@@ -10,15 +10,13 @@ typedef struct Node {
     struct Node *next;
 } Node;
 
-struct ProcessQueue {
+typedef struct ProcessQueue_t{
     Node *head;
     Node *tail;
-};
+} ProcessQueue_t;
 
 typedef struct {
     int cpu;
     int core;
     int hwthreads;
 } Machine;
-
-extern struct ProcessQueue *ProcessQueue;

@@ -3,7 +3,6 @@
 #include <stdlib.h>
 #include <pthread.h>
 
-
 #include "structures.h"
 #include "threads.h"
 
@@ -74,6 +73,7 @@ void* timer(void* arg) {
 }
 
 void* ProcessGenerator(void* arg) {
+    ProcessQueue_t ProcessQueue = *(ProcessQueue_t*)arg;
     #ifdef DEBUG
         printf("ProcessGenerator thread started\n");
     #endif
@@ -88,12 +88,12 @@ void* ProcessGenerator(void* arg) {
         new_process.TTL = 100;
 
         // Add the new process to the ProcessQueue
-        Node *new_node = (Node*)malloc(sizeof(Node));
+        Node *new_node = malloc(sizeof(Node));
         new_node->dat = new_process;
-        new_node->next = ProcessQueue->tail;
-        ProcessQueue->tail = new_node;
-        if (ProcessQueue->head == NULL) {
-            ProcessQueue->head = new_node;
+        new_node->next = ProcessQueue.tail;
+        ProcessQueue.tail = new_node;
+        if (ProcessQueue.head == NULL) {
+            ProcessQueue.head = new_node;
         }
         #ifdef DEBUG
             printf("ProcessGenerator: Created new process with ID %d and TTL %d\n", new_process.ID, new_process.TTL);
@@ -112,7 +112,7 @@ void* dispatcher(void* arg) {
     return NULL;
 }
 
-int threads_init(uint8_t *clkfreq, uint8_t *timerfreq) {
+int threads_init(uint8_t *clkfreq, uint8_t *timerfreq, uint8_t *ProcessQueue) {
     // Initialize the clock and the timer threads
     if (pthread_create(&clock_thread, NULL, thread_clock, clkfreq) != 0) {
         perror("Error creating clock thread");
@@ -122,7 +122,7 @@ int threads_init(uint8_t *clkfreq, uint8_t *timerfreq) {
         perror("Error creating timer thread");
         return 1;
     }
-    if (pthread_create(&process_generator_thread, NULL, ProcessGenerator, NULL) != 0) {
+    if (pthread_create(&process_generator_thread, NULL, ProcessGenerator, ProcessQueue) != 0) {
         perror("Error creating timer thread");
         return 1;
     }
@@ -140,30 +140,3 @@ void threads_cleanup() {
     pthread_cond_destroy(&clock_cond);
     pthread_cond_destroy(&tick_cond);
 }
-
-// int main() {
-//     __uint8_t seconds = 5, seconds2 = 2, freq = 2;
-//     pthread_t thread1, thread2, thread3;
-
-//     if (pthread_create(&thread1, NULL, thread_clock, &freq) != 0) {
-//         perror("Error al crear el hilo");
-//         return 1;
-//     }
-
-//     if (pthread_create(&thread2, NULL, timer, &seconds) != 0) {
-//         perror("Error al crear el hilo");
-//         return 1;
-//     }
-
-//     if (pthread_create(&thread3, NULL, timer, &seconds2) != 0) {
-//         perror("Error al crear el hilo");
-//         return 1;
-//     }
-
-
-//     pthread_join(thread1, NULL);
-//     pthread_join(thread2, NULL);
-
-
-//     return 0;
-// }

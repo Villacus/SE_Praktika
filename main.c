@@ -6,7 +6,7 @@
 #include "structures.h"
 #include "threads.h"
 
-struct ProcessQueue *ProcessQueue = NULL;
+ProcessQueue_t *ProcessQueue = NULL;
 uint8_t cpus = 2;
 uint8_t cores = 4;
 uint8_t hwthreads = 2;
@@ -56,15 +56,14 @@ int init_params(int argc, char *argv[]) {
         "  Simulation duration: %d cycles\n",
         cpus, cores, hwthreads, clkfreq, timerfreq, duration);
     return 0;
-
 }
 
 int init() {
-    if (threads_init(&clkfreq, &timerfreq) != 0) {
+    if (threads_init(&clkfreq, &timerfreq, &ProcessQueue) != 0) {
         return 1;
     }
 
-    ProcessQueue = malloc(sizeof(struct ProcessQueue));
+    ProcessQueue = malloc(sizeof(ProcessQueue));
     ProcessQueue->head = NULL;
     ProcessQueue->tail = NULL;
 
