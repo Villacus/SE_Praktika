@@ -14,17 +14,17 @@ static pthread_cond_t tenp_cond = PTHREAD_COND_INITIALIZER;
 static pthread_cond_t clock_cond = PTHREAD_COND_INITIALIZER;
 static pthread_cond_t tick_cond = PTHREAD_COND_INITIALIZER;
 
-// Threads
-static pthread_t clock_thread;
-static pthread_t timer_thread;
-static pthread_t process_generator_thread;
-static pthread_t scheduler_thread;
-static pthread_t dispatcher_thread;
-
-static uint8_t THREAD_QUANTITY;
-
 static uint8_t done = 0, tenp_kop = 0;
 
+#define THREAD_QUANTITY 5
+
+typedef struct {
+    pthread_t thread_id;
+    void *(*program)(void *);
+    void *params;
+}threadInfo;
+
+static threadInfo thread_list[THREAD_QUANTITY];
 
 
 void* thread_clock(void* arg) {
@@ -139,30 +139,14 @@ void* dispatcher(void* arg) {
 
 int threads_init(uint8_t *clkfreq, uint8_t *timerfreq, ProcessQueue_t *ProcessQueue) {
     // Initialize the clock and the timer threads
-    if (pthread_create(&clock_thread, NULL, thread_clock, clkfreq) != 0) {
-        perror("Error creating clock thread");
-        return 1;
-    }
-    if (pthread_create(&timer_thread, NULL, timer, timerfreq) != 0) {
-        perror("Error creating timer thread");
-        return 1;
-    }
-    if (pthread_create(&process_generator_thread, NULL, ProcessGenerator, ProcessQueue) != 0) {
-        perror("Error creating timer thread");
-        return 1;
-    }
-    if (pthread_create(&scheduler_thread, NULL, scheduler, NULL) != 0) {
-        perror("Error creating scheduler thread");
-        return 1;
-    }
-    if (pthread_create(&dispatcher_thread, NULL, dispatcher, NULL) != 0) {
-        perror("Error creating dispatcher thread");
-        return 1;
-    }
-
+    thread_list[0] = (threadInfo){0, thread_clock, clkfreq};
+    thread_list[1] = (threadInfo){0, timer,             timerfreq};
+    thread_list[2] = (threadInfo){0, ProcessGenerator,  ProcessQueue};
+    thread_list[3] = (threadInfo){0, scheduler,         ProcessQueue};
+    thread_list[4] = (threadInfo){0, dispatcher,        ProcessQueue};
     for (int i = 0; i < THREAD_QUANTITY; i++) {
-        if (pthread_create(&dispatcher_thread, NULL, dispatcher, NULL) != 0) {
-            perror("Error creating dispatcher thread");
+        if (pthread_create(&thread_list[i].thread_id, NULL, thread_list[i].program, thread_list[i].params) != 0) {
+            fprintf(stderr, "Error creating %d thread\n", i);
             return 1;
         }
     }
@@ -172,11 +156,9 @@ int threads_init(uint8_t *clkfreq, uint8_t *timerfreq, ProcessQueue_t *ProcessQu
 
 void threads_cleanup() {
     // Terminate threads
-    pthread_join(clock_thread, NULL);
-    pthread_join(timer_thread, NULL);
-    pthread_join(process_generator_thread, NULL);
-    pthread_join(scheduler_thread, NULL);
-    pthread_join(dispatcher_thread, NULL);
+    for (int i = 0; i < THREAD_QUANTITY; i++) {
+        pthread_join(thread_list[i].thread_id, NULL);
+    }
 
     // Clean up resources
     pthread_mutex_destroy(&clock_mutex);
