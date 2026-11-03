@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -DDEBUG -Wall -pthread
+CFLAGS = -DDEBUG -Wall -pthread -Wextra
 TARGET = main
 SRCS = main.c threads.c
 
