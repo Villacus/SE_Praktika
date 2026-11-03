@@ -8,6 +8,7 @@
 
 // Mutex
 static pthread_mutex_t clock_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t queue_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 // Conditions
 static pthread_cond_t tenp_cond = PTHREAD_COND_INITIALIZER;
@@ -27,7 +28,7 @@ typedef struct {
 static threadInfo thread_list[THREAD_QUANTITY];
 
 
-void* thread_clock(void* arg) {
+void* threadClock(void* arg) {
     float fperiod = 1.0/(*(uint8_t*)arg);
     struct timespec ts;
     ts.tv_sec = (int)fperiod;
@@ -77,8 +78,8 @@ void* timer(void* arg) {
     return NULL;
 }
 
-void* ProcessGenerator(void* arg) {
-    ProcessQueue_t ProcessQueue = *(ProcessQueue_t*)arg;
+void* processGenerator(void* arg) {
+    ProcessQueue_t *ProcessQueue = arg;
     #ifdef DEBUG
         printf("ProcessGenerator thread started\n");
     #endif
@@ -94,12 +95,20 @@ void* ProcessGenerator(void* arg) {
 
         // Add the new process to the ProcessQueue
         Node *new_node = malloc(sizeof(Node));
-        new_node->dat = new_process;
-        new_node->next = ProcessQueue.tail;
-        ProcessQueue.tail = new_node;
-        if (ProcessQueue.head == NULL) {
-            ProcessQueue.head = new_node;
+        if (new_node == NULL) {
+            fprintf(stderr, "Failed to allocate memory for new process node\n");
+            continue;
         }
+        new_node->dat = new_process;
+        
+        pthread_mutex_lock(&queue_mutex);
+        new_node->next = ProcessQueue->tail;
+        ProcessQueue->tail = new_node;
+        if (ProcessQueue->head == NULL) {
+            ProcessQueue->head = new_node;
+        }
+        pthread_mutex_unlock(&queue_mutex);
+
         #ifdef DEBUG
             printf("ProcessGenerator: Created new process with ID %d and TTL %d\n", new_process.ID, new_process.TTL);
         #endif
@@ -139,9 +148,9 @@ void* dispatcher(void* arg) {
 
 int threads_init(uint8_t *clkfreq, uint8_t *timerfreq, ProcessQueue_t *ProcessQueue) {
     // Initialize the clock and the timer threads
-    thread_list[0] = (threadInfo){0, thread_clock, clkfreq};
+    thread_list[0] = (threadInfo){0, threadClock, clkfreq};
     thread_list[1] = (threadInfo){0, timer,             timerfreq};
-    thread_list[2] = (threadInfo){0, ProcessGenerator,  ProcessQueue};
+    thread_list[2] = (threadInfo){0, processGenerator,  ProcessQueue};
     thread_list[3] = (threadInfo){0, scheduler,         ProcessQueue};
     thread_list[4] = (threadInfo){0, dispatcher,        ProcessQueue};
     for (int i = 0; i < THREAD_QUANTITY; i++) {
@@ -162,6 +171,7 @@ void threads_cleanup() {
 
     // Clean up resources
     pthread_mutex_destroy(&clock_mutex);
+    pthread_mutex_destroy(&queue_mutex);
     pthread_cond_destroy(&tenp_cond);
     pthread_cond_destroy(&clock_cond);
     pthread_cond_destroy(&tick_cond);
