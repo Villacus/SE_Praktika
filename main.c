@@ -77,7 +77,7 @@ int end() {
 int main(int argc, char *argv[]) {
 
     if (init_params(argc, argv) != 0 || init() != 0) {
-        perror("Error initializing the system");
+        fprintf(stderr, "Error initializing the system\n");
         return 1;
     }
 
@@ -88,7 +88,7 @@ int main(int argc, char *argv[]) {
     }
 
     if(end() != 0) {
-        perror("Error cleaning up the system");
+        fprintf(stderr, "Error cleaning up the system");
         return 1;
     }
     
