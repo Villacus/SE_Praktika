@@ -52,7 +52,7 @@ int init_params(int argc, char *argv[]) {
 }
 
 int init() {
-    ProcessQueue = malloc(sizeof(ProcessQueue));
+    ProcessQueue = malloc(sizeof(ProcessQueue_t));
     ProcessQueue->head = NULL;
     ProcessQueue->tail = NULL;
 
