@@ -12,7 +12,7 @@ static uint8_t cores = 4;
 static uint8_t hwthreads = 2;
 static uint8_t clkfreq = 1;
 static uint8_t timerfreq = 5;
-static uint8_t duration = 100;
+static uint64_t duration = 100;
 
 int init_params(int argc, char *argv[]) {
     if (argc < 2) {
@@ -46,17 +46,21 @@ int init_params(int argc, char *argv[]) {
         "  HW-threads per core: %d\n"
         "  Clock frequency: %d Hz\n"
         "  Timer frequency: %d cycles\n"
-        "  Simulation duration: %d cycles\n",
+        "  Simulation duration: %ld cycles\n",
         cpus, cores, hwthreads, clkfreq, timerfreq, duration);
     return 0;
 }
 
 int init() {
     ProcessQueue = malloc(sizeof(ProcessQueue_t));
+    if (ProcessQueue == NULL) {
+        fprintf(stderr, "Failed to allocate memory for ProcessQueue\n");
+        return 1;
+    }
     ProcessQueue->head = NULL;
     ProcessQueue->tail = NULL;
 
-    if (threads_init(&clkfreq, &timerfreq, ProcessQueue) != 0) {
+    if (threads_init(&clkfreq, duration, &timerfreq, ProcessQueue) != 0) {
         return 1;
     }
 
@@ -68,6 +72,14 @@ int init() {
 int end() {
     // Clean up resources and terminate threads
     threads_cleanup();
+    
+    Node *current = ProcessQueue->head;
+
+    while (current != NULL) {
+        Node *next = current->next;
+        free(current);
+        current = next;
+    }
     free(ProcessQueue);
     //TODO: machine liberation
     return 0;

@@ -15,7 +15,8 @@ static pthread_cond_t tenp_cond = PTHREAD_COND_INITIALIZER;
 static pthread_cond_t clock_cond = PTHREAD_COND_INITIALIZER;
 static pthread_cond_t tick_cond = PTHREAD_COND_INITIALIZER;
 
-static uint8_t done = 0, tenp_kop = 0;
+static uint8_t done = 0, tenp_kop = 0, finished = 0;
+static uint64_t max_cycles = 0, current_cycle = 0;
 
 #define THREAD_QUANTITY 5
 
@@ -36,19 +37,28 @@ void* threadClock(void* arg) {
     #ifdef DEBUG
         printf("Clock thread: sleeping for %ld seconds and %ld nanoseconds\n", ts.tv_sec, ts.tv_nsec);
     #endif
-
-    while(1) {
+    
+    pthread_mutex_lock(&clock_mutex);
+    while(!finished) {
+        pthread_mutex_unlock(&clock_mutex);
         nanosleep(&ts, NULL);
         pthread_mutex_lock(&clock_mutex);
+        #ifdef DEBUG
+            printf("Clock tick\n");
+        #endif
         while(done < tenp_kop)
             pthread_cond_wait(&tenp_cond, &clock_mutex);
         done = 0;
         pthread_cond_broadcast(&clock_cond);
-        pthread_mutex_unlock(&clock_mutex);
-        #ifdef DEBUG
-            printf("Clock tick\n");
-        #endif
+        current_cycle++;
+        if (current_cycle >= max_cycles) {
+            finished = 1;
+            pthread_cond_broadcast(&tick_cond);
+            pthread_cond_broadcast(&clock_cond);
         }
+    }
+    pthread_mutex_unlock(&clock_mutex);
+
     return NULL;
 }
 
@@ -60,19 +70,22 @@ void* timer(void* arg) {
     #endif
     pthread_mutex_lock(&clock_mutex);
     tenp_kop++;
-    while (1) {
+    while (!finished) {
         tmp++;
+
         if (tmp == timer_freq) {
             tmp = 0;
-            pthread_cond_broadcast(&tick_cond);
             #ifdef DEBUG
                 printf("Timer tick\n");
             #endif
+            pthread_cond_broadcast(&tick_cond);
+
         }
 
         done++;
         pthread_cond_signal(&tenp_cond);
-        pthread_cond_wait(&clock_cond, &clock_mutex);
+        if(!finished)
+            pthread_cond_wait(&clock_cond, &clock_mutex);
     }
     pthread_mutex_unlock(&clock_mutex);
     return NULL;
@@ -83,9 +96,12 @@ void* processGenerator(void* arg) {
     #ifdef DEBUG
         printf("ProcessGenerator thread started\n");
     #endif
-    while(1) {
-        pthread_mutex_lock(&clock_mutex);
+    pthread_mutex_lock(&clock_mutex);
+    while(!finished) {
         pthread_cond_wait(&tick_cond, &clock_mutex);
+        if (finished) {
+            break;
+        }
         pthread_mutex_unlock(&clock_mutex);
 
         // Create PCB with random ID and TTL
@@ -97,6 +113,7 @@ void* processGenerator(void* arg) {
         Node *new_node = malloc(sizeof(Node));
         if (new_node == NULL) {
             fprintf(stderr, "Failed to allocate memory for new process node\n");
+            pthread_mutex_lock(&clock_mutex);
             continue;
         }
         new_node->dat = new_process;
@@ -112,43 +129,59 @@ void* processGenerator(void* arg) {
         #ifdef DEBUG
             printf("ProcessGenerator: Created new process with ID %d and TTL %d\n", new_process.ID, new_process.TTL);
         #endif
+        pthread_mutex_lock(&clock_mutex);
     }
+    pthread_mutex_unlock(&clock_mutex);
     return NULL;
 }
 
 void* scheduler(void* arg) {
+    (void)arg;
     #ifdef DEBUG
         printf("Scheduler thread started\n");
     #endif
-    while(1) {
-        pthread_mutex_lock(&clock_mutex);
+    pthread_mutex_lock(&clock_mutex);
+    while(!finished) {
         pthread_cond_wait(&tick_cond, &clock_mutex);
+        if(finished) {
+            break;
+        }
         pthread_mutex_unlock(&clock_mutex);
+
         #ifdef DEBUG
             printf("Scheduler activated\n");
         #endif
+        pthread_mutex_lock(&clock_mutex);
     }
+    pthread_mutex_unlock(&clock_mutex);
     return NULL;
 }
 
 void* dispatcher(void* arg) {
+    (void)arg;
     #ifdef DEBUG
         printf("Dispatcher thread started\n");
     #endif
-    while(1) {
-        pthread_mutex_lock(&clock_mutex);
+    pthread_mutex_lock(&clock_mutex);
+    while(!finished) {
         pthread_cond_wait(&tick_cond, &clock_mutex);
+        if(finished) {
+            break;
+        }
         pthread_mutex_unlock(&clock_mutex);
+
         #ifdef DEBUG
             printf("Dispatcher activated\n");
         #endif
+        pthread_mutex_lock(&clock_mutex);
     }
     return NULL;
 }
 
-int threads_init(uint8_t *clkfreq, uint8_t *timerfreq, ProcessQueue_t *ProcessQueue) {
+int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, ProcessQueue_t *ProcessQueue) {
+    max_cycles = duration;
     // Initialize the clock and the timer threads
-    thread_list[0] = (threadInfo){0, threadClock, clkfreq};
+    thread_list[0] = (threadInfo){0, threadClock,       clkfreq};
     thread_list[1] = (threadInfo){0, timer,             timerfreq};
     thread_list[2] = (threadInfo){0, processGenerator,  ProcessQueue};
     thread_list[3] = (threadInfo){0, scheduler,         ProcessQueue};
