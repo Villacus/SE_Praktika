@@ -1,5 +1,7 @@
 // Definizioak eta Datu egiturak
 
+#define THREAD_QUANTITY 5
+
 typedef struct {
     int ID;
     int TTL;

@@ -71,7 +71,7 @@ int init() {
 
 int end() {
     // Clean up resources and terminate threads
-    threads_cleanup();
+    threads_cleanup(THREAD_QUANTITY);
     
     Node *current = ProcessQueue->head;
 

@@ -18,8 +18,6 @@ static pthread_cond_t tick_cond = PTHREAD_COND_INITIALIZER;
 static uint8_t done = 0, tenp_kop = 0, finished = 0;
 static uint64_t max_cycles = 0, current_cycle = 0;
 
-#define THREAD_QUANTITY 5
-
 typedef struct {
     pthread_t thread_id;
     void *(*program)(void *);
@@ -175,6 +173,7 @@ void* dispatcher(void* arg) {
         #endif
         pthread_mutex_lock(&clock_mutex);
     }
+    pthread_mutex_unlock(&clock_mutex);
     return NULL;
 }
 
@@ -189,6 +188,7 @@ int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, Proces
     for (int i = 0; i < THREAD_QUANTITY; i++) {
         if (pthread_create(&thread_list[i].thread_id, NULL, thread_list[i].program, thread_list[i].params) != 0) {
             fprintf(stderr, "Error creating %d thread\n", i);
+            threads_cleanup(i);
             return 1;
         }
     }
@@ -196,9 +196,9 @@ int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, Proces
     return 0;
 }
 
-void threads_cleanup() {
+void threads_cleanup(uint8_t quan) {
     // Terminate threads
-    for (int i = 0; i < THREAD_QUANTITY; i++) {
+    for (int i = 0; i < quan; i++) {
         pthread_join(thread_list[i].thread_id, NULL);
     }
 
