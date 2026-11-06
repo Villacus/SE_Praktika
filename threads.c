@@ -16,6 +16,7 @@ static pthread_cond_t clock_cond = PTHREAD_COND_INITIALIZER;
 static pthread_cond_t tick_cond = PTHREAD_COND_INITIALIZER;
 
 static uint8_t done = 0, tenp_kop = 0, finished = 0;
+static uint16_t current_id;
 static uint64_t max_cycles = 0, current_cycle = 0;
 
 typedef struct {
@@ -77,6 +78,7 @@ void* timer(void* arg) {
                 printf("Timer tick\n");
             #endif
             pthread_cond_broadcast(&tick_cond);
+            //TODO: Count the cycles, to don't lose it
 
         }
 
@@ -104,8 +106,10 @@ void* processGenerator(void* arg) {
 
         // Create PCB with random ID and TTL
         PCB new_process;
-        new_process.ID = rand() % 1000;
-        new_process.TTL = 100;
+        new_process.ID = current_id;
+        new_process.TTL = rand() % 100;
+
+        current_id++;
 
         // Add the new process to the ProcessQueue
         Node *new_node = malloc(sizeof(Node));
@@ -115,6 +119,7 @@ void* processGenerator(void* arg) {
             continue;
         }
         new_node->dat = new_process;
+        new_node->prev = NULL;
         
         pthread_mutex_lock(&queue_mutex);
         new_node->next = ProcessQueue->tail;
@@ -188,6 +193,9 @@ int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, Proces
     for (int i = 0; i < THREAD_QUANTITY; i++) {
         if (pthread_create(&thread_list[i].thread_id, NULL, thread_list[i].program, thread_list[i].params) != 0) {
             fprintf(stderr, "Error creating %d thread\n", i);
+            finished = 1;
+            pthread_cond_broadcast(&tick_cond);
+            pthread_cond_broadcast(&clock_cond);
             threads_cleanup(i);
             return 1;
         }

@@ -65,6 +65,7 @@ int init() {
     }
 
     //TODO: machine initialization
+    Machine Machine = {cpus, cores, hwthreads};
 
     return 0;
 }

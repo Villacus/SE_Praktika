@@ -10,6 +10,7 @@ typedef struct {
 typedef struct Node {
     PCB dat;
     struct Node *next;
+    struct Node *prev;
 } Node;
 
 typedef struct ProcessQueue_t{
