@@ -23,17 +23,30 @@ int init_params(int argc, char *argv[]) {
         char *argument = argv[i];
 
         if (strcmp(argument, "-cpus") == 0) {
-            cpus = atoi(argv[i + 1]);
+            if ((cpus = atoi(argv[i + 1])) == 0 || cpus <= 0 || cpus >= 255){
+                return 1;
+            }
         } else if (strcmp(argument, "-cores") == 0) {
-            cores = atoi(argv[i + 1]);
+           if( (cores = atoi(argv[i + 1]))==0 || cores <= 0 || cores >=255){
+            return 1;
+           }
         } else if (strcmp(argument, "-hwthreads") == 0) {
-            hwthreads = atoi(argv[i + 1]);
+
+            if((hwthreads = atoi(argv[i + 1]))==0 || hwthreads <= 0 || hwthreads >= 255){
+                return 1;
+            }
         } else if (strcmp(argument, "-clock-freq") == 0) {
-            clkfreq = atoi(argv[i + 1]);
+            if((clkfreq = atoi(argv[i + 1]))==0 || clkfreq <= 0 || clkfreq >= 255){
+                return 1;
+            }
         } else if (strcmp(argument, "-timer-freq") == 0) {
-            timerfreq = atoi(argv[i + 1]);
+            if((timerfreq = atoi(argv[i + 1]))==0 || timerfreq <= 0 || timerfreq >= 255){
+                return 1;
+            }
         } else if (strcmp(argument, "-duration") == 0) {
-            duration = atoi(argv[i + 1]);
+            if((duration = atoi(argv[i + 1]))==0 || duration <=0){
+                return 1;
+            }
         } else {
             printf("Unknown argument: %s\n", argument);
             return 1;
