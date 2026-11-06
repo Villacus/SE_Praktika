@@ -11,3 +11,19 @@ compile:
 - Handle partial `pthread_create` failure without joining uninitialized thread IDs.
 - Validate command-line values and use a portable format/conversion for `uint64_t duration`.
 - Remove the stale Live Share link before publishing the repository.
+
+## Dokumentazioa
+
+### Lehenengo zatia
+
+
+#### Datu egiturak
+Lehenik, sortu structak sortu egin ditugu behar den datu egitura bakoitzarako eta definitu ditugu structures.h-en. Egitura hautaketa nabarmenea izango zen prozesuen ilararen egitura. Lehenik definitu dugu prozesuen ilararen prozesuak nodoak bezala, non gordetzen zen Data struct-a, hau da haien PID-ea eta iraupena, eta hurrengo nodoaren helbidea. Eta egitura osoa Process Queue struct-aren bidez definitzen da, non gordetzen dira lehen prozesuaren eta momentuko azken prozesuaren helbideak.
+
+#### Parametroak
+Jaso behar diren paramentroak aurretik definitutak ditugu eta balio bat jarrita, horrela ez baldin badira esleitzen exekuzioan, aldagaiak badauzkate balioak. Konprobatzeko ze parametro esleitu diren, joaten da begiratzen parametro zerrenda binaka, ikusiz lehenik zer definitzen ari den(-cpu, -hwthreads, -timer-freq...) eta gero hartuz hurrengo argumentua zenbaki bezala(ez baldin bada zenbakia 0 itzultzen du eta 0 eta negatiboak deskartatzen dira eta gelditzen dute hasieraketa) definitzen da aldagai globaletan eta pasatzen dira exekutatu behar diren funtzioetara.
+
+
+
+
+
