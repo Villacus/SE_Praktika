@@ -94,16 +94,9 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    while (1)
-    {
-        /* code */
-        break;
-    }
-
     if(end() != 0) {
         fprintf(stderr, "Error cleaning up the system");
         return 1;
     }
-    
     return 0;
 }
