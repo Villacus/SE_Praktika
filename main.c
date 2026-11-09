@@ -12,7 +12,7 @@ static uint8_t cores = 4;
 static uint8_t hwthreads = 2;
 static uint8_t clkfreq = 1;
 static uint8_t timerfreq = 5;
-static uint64_t duration = 100;
+static uint16_t duration = 100;
 
 int init_params(int argc, char *argv[]) {
     if (argc < 2) {
@@ -21,34 +21,32 @@ int init_params(int argc, char *argv[]) {
 
     for(int i=1; i<argc; i+=2){
         char *argument = argv[i];
+        long tmp = atoi(argv[i + 1]);
 
-        if (strcmp(argument, "-cpus") == 0) {
-            if ((cpus = atoi(argv[i + 1])) == 0 || cpus <= 0 || cpus >= 255){
-                return 1;
-            }
-        } else if (strcmp(argument, "-cores") == 0) {
-           if( (cores = atoi(argv[i + 1]))==0 || cores <= 0 || cores >=255){
+
+        if (tmp == 0) {
+            fprintf(stderr, "Argument %d is not a number.", i+1);
             return 1;
-           }
-        } else if (strcmp(argument, "-hwthreads") == 0) {
+        }
 
-            if((hwthreads = atoi(argv[i + 1]))==0 || hwthreads <= 0 || hwthreads >= 255){
-                return 1;
-            }
-        } else if (strcmp(argument, "-clock-freq") == 0) {
-            if((clkfreq = atoi(argv[i + 1]))==0 || clkfreq <= 0 || clkfreq >= 255){
-                return 1;
-            }
-        } else if (strcmp(argument, "-timer-freq") == 0) {
-            if((timerfreq = atoi(argv[i + 1]))==0 || timerfreq <= 0 || timerfreq >= 255){
-                return 1;
-            }
-        } else if (strcmp(argument, "-duration") == 0) {
-            if((duration = atoi(argv[i + 1]))==0 || duration <=0){
+        if (tmp < 1 || tmp < 65536) {
+            fprintf(stderr, "Argument out of range: %ld\n", tmp);
+            return 1;
+        }
+
+        if (strcmp(argument, "-duration") == 0) duration = tmp;
+        else if (tmp < 256) {
+            if (strcmp(argument, "-cpus") == 0) cpus = tmp;
+            else if (strcmp(argument, "-cores") == 0) cores = tmp;
+            else if (strcmp(argument, "-hwthreads") == 0) hwthreads = tmp;
+            else if (strcmp(argument, "-clock-freq") == 0) clkfreq = tmp;
+            else if (strcmp(argument, "-timer-freq") == 0) timerfreq = tmp;
+            else {
+                fprintf(stderr, "Error with the argument %s\n", argument);
                 return 1;
             }
         } else {
-            printf("Unknown argument: %s\n", argument);
+            fprintf(stderr, "Unknown argument: %s\n", argument);
             return 1;
         }
     }
@@ -59,7 +57,7 @@ int init_params(int argc, char *argv[]) {
         "  HW-threads per core: %d\n"
         "  Clock frequency: %d Hz\n"
         "  Timer frequency: %d cycles\n"
-        "  Simulation duration: %ld cycles\n",
+        "  Simulation duration: %d cycles\n",
         cpus, cores, hwthreads, clkfreq, timerfreq, duration);
     return 0;
 }
