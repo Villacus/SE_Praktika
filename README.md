@@ -29,7 +29,10 @@ Jaso behar diren paramentroak aurretik definitutak ditugu eta balio bat jarrita,
 Mutex-ak eta kondizioak aurredefinituak eta hasieratu eta definitu threadInfo struct-a,non gordeko dira hari bakoitzaren informazioa
 
 ##### Erlojua
-threadClock() funtzioan egongo da erlojua, jasoko ditu parametro bezala bere frekuentzia, beraz aldatu beharko da segunduetara. Unitate aldaketa egitean  
+threadClock() funtzioan egongo da erlojua, jasoko ditu parametro bezala bere frekuentzia, beraz aldatu beharko da segunduetara. Unitate aldaketa egitean, sleep ez du onartzen zenbaki ez osoak(ez int), beraz timespeck erabiltzen degu jartzeko denbora nanosegundutan eta horrela nanosleep erabili ahal izateko. mutex aktibatzen da whilean sartzeko eta gero desbloketatzen da. Ondoren nanosleep exekutatzen da hautatu den periodoarekin, blokeatzen da mutex-a eta hasten da itxoiten timer-a buelta bat ematea. Behin timeraren emaitza jasotan erlojua bidaltzen dio bueltan seinalea jarraitzeko hurrengo buelta ea hurrengoa timerra tick egin behar duen. Gehitzen du ziko kontagailura bat eta ziklo maximoa pasa denean, bukatzen du exekuzio osoa while-atik ateratzen.
+
+##### Timerra
+
 
 
 
