@@ -23,6 +23,13 @@ Lehenik, sortu structak sortu egin ditugu behar den datu egitura bakoitzarako et
 #### Parametroak
 Jaso behar diren paramentroak aurretik definitutak ditugu eta balio bat jarrita, horrela ez baldin badira esleitzen exekuzioan, aldagaiak badauzkate balioak. Konprobatzeko ze parametro esleitu diren, joaten da begiratzen parametro zerrenda binaka, ikusiz lehenik zer definitzen ari den(-cpu, -hwthreads, -timer-freq...) eta gero hartuz hurrengo argumentua zenbaki bezala(ez baldin bada zenbakia 0 itzultzen du eta 0 eta negatiboak deskartatzen dira eta gelditzen dute hasieraketa) definitzen da aldagai globaletan eta pasatzen dira exekutatu behar diren funtzioetara.
 
+#### Sistemako hariak
+
+##### Aldagaiak
+Mutex-ak eta kondizioak aurredefinituak eta hasieratu eta definitu threadInfo struct-a,non gordeko dira hari bakoitzaren informazioa
+
+##### Erlojua
+threadClock() funtzioan egongo da erlojua, jasoko ditu parametro bezala bere frekuentzia, beraz aldatu beharko da segunduetara. Unitate aldaketa egitean  
 
 
 
