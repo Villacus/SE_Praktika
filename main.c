@@ -83,14 +83,14 @@ int init() {
         return 1;
     }
     for (int i = 0; i < cpus; i++) {
-        machine.cpus[i].num_cores = cores;
+        machine.num_cores = cores;
         machine.cpus[i].cores = calloc(cores, sizeof(Core));
         if (machine.cpus == NULL) {
             fprintf(stderr, "Failed to allocate memory for machine cpus cores\n");
             return 1;
         }
         for (int j = 0; j < cores; j++) {
-            machine.cpus[i].cores[j].num_hwthreads = hwthreads;
+            machine.num_hwthreads = hwthreads;
             machine.cpus[i].cores[j].hwthreads = calloc(hwthreads, sizeof(PCB));
         }
     }

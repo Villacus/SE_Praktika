@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -DDEBUG -Wall -pthread -Wextra
 TARGET = main
-SRCS = main.c threads.c
+SRCS = main.c threads.c utils.c
 
 $(TARGET): $(SRCS)
 	$(CC) $(CFLAGS) $(SRCS) -o $(TARGET)
