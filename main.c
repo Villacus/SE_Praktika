@@ -7,6 +7,7 @@
 #include "threads.h"
 
 static ProcessQueue_t *ProcessQueue = NULL;
+static Machine machine;
 static uint8_t cpus = 2;
 static uint8_t cores = 4;
 static uint8_t hwthreads = 2;
@@ -75,9 +76,24 @@ int init() {
         return 1;
     }
 
-    //TODO: machine initialization
-    Machine Machine = {cpus, cores, hwthreads};
-
+    machine.num_cpus = cpus;
+    machine.cpus = calloc(cpus, sizeof(CPU));
+    if (machine.cpus == NULL) {
+        fprintf(stderr, "Failed to allocate memory for machine cpus\n");
+        return 1;
+    }
+    for (int i = 0; i < cpus; i++) {
+        machine.cpus[i].num_cores = cores;
+        machine.cpus[i].cores = calloc(cores, sizeof(Core));
+        if (machine.cpus == NULL) {
+            fprintf(stderr, "Failed to allocate memory for machine cpus cores\n");
+            return 1;
+        }
+        for (int j = 0; j < cores; j++) {
+            machine.cpus[i].cores[j].num_hwthreads = hwthreads;
+            machine.cpus[i].cores[j].hwthreads = calloc(hwthreads, sizeof(PCB));
+        }
+    }
     return 0;
 }
 
@@ -93,8 +109,16 @@ int end() {
         current = next;
     }
     free(ProcessQueue);
-    //TODO: machine liberation
+
+    for (int i = 0; i < cpus; i++) {
+        for (int j = 0; j < cores; j++) {
+            free(machine.cpus[i].cores[j].hwthreads);
+        }
+        free(machine.cpus[i].cores);
+    }
+    free(machine.cpus);
     return 0;
+
 }
 
 

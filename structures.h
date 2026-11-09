@@ -19,7 +19,16 @@ typedef struct ProcessQueue_t{
 } ProcessQueue_t;
 
 typedef struct {
-    int cpu;
-    int core;
-    int hwthreads;
+    int num_hwthreads;
+    PCB *hwthreads;
+} Core;
+
+typedef struct {
+    int num_cores;
+    Core *cores;
+} CPU;
+
+typedef struct {
+    int num_cpus;
+    CPU *cpus;
 } Machine;
