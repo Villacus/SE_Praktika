@@ -36,3 +36,8 @@ typedef struct {
     int num_hwthreads;
     CPU *cpus;
 } Machine;
+
+typedef struct {
+    ProcessQueue_t *queue;
+    Machine *machine;
+} SchedulerArgs;

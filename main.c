@@ -72,7 +72,7 @@ int init() {
     ProcessQueue->head = NULL;
     ProcessQueue->tail = NULL;
 
-    if (threads_init(&clkfreq, duration, &timerfreq, ProcessQueue) != 0) {
+    if (threads_init(&clkfreq, duration, &timerfreq, ProcessQueue, &machine) != 0) {
         return 1;
     }
 
