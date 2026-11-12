@@ -5,6 +5,7 @@
 
 #include "structures.h"
 #include "threads.h"
+#include "utils.h"
 
 // Mutex
 static pthread_mutex_t clock_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -110,8 +111,8 @@ void* processGenerator(void* arg) {
         // Create PCB with random ID and TTL
         PCB new_process;
         new_process.ID = current_id;
-        new_process.TTL = rand() % 100;
-        new_process.egorea = ITX;
+        new_process.TTL = rand() % 10;
+        new_process.egoera = ITX;
 
         current_id++;
 
@@ -127,14 +128,18 @@ void* processGenerator(void* arg) {
         
         pthread_mutex_lock(&queue_mutex);
         new_node->next = ProcessQueue->tail;
-        ProcessQueue->tail->prev = new_node;
+        if (ProcessQueue->tail != NULL) {
+            ProcessQueue->tail->prev = new_node;
+        }
         ProcessQueue->tail = new_node;
         if (ProcessQueue->head == NULL) {
             ProcessQueue->head = new_node;
+            ProcessQueue->tail = new_node;
         }
         pthread_mutex_unlock(&queue_mutex);
 
         #ifdef DEBUG
+            printf("ProcessGenerator activated\n");
             printf("ProcessGenerator: Created new process with ID %d and TTL %d\n", new_process.ID, new_process.TTL);
         #endif
         pthread_mutex_lock(&clock_mutex);
@@ -160,30 +165,43 @@ void* scheduler(void* arg) {
         dispatch_done = 0;
         pthread_mutex_unlock(&dispatch_mutex);
         
+        #ifdef DEBUG
+            printf("Scheduler activated\n");
+        #endif
 
         pthread_mutex_lock(&queue_mutex);
         pthread_mutex_lock(&machine_mutex);
-        Node *current = pick(args->queue);
+        if (args->queue == NULL) {
+            #ifdef DEBUG
+                printf("Scheduler: There is not process in the queue to select\n");
+            #endif
+            pthread_mutex_unlock(&queue_mutex);
+            pthread_mutex_unlock(&machine_mutex);
+            pthread_mutex_lock(&clock_mutex);
+            continue;
+        }
+
+        Node *current = pickIn(args->queue);
         if (current == NULL) {
             pthread_mutex_unlock(&queue_mutex);
             pthread_mutex_unlock(&machine_mutex);
             pthread_mutex_lock(&clock_mutex);
             continue;
         } 
-        if(addProcces(args->machine, current->dat) == 0) {
+
+        if(!addProcces(args->machine, current->dat)) {
             removePCB(args->queue, current);
+            printf("Scheduler: added process with ID %d and TTL %d\n",current->dat.ID, current->dat.TTL);
+            free(current);
         } else {
             fprintf(stderr, "Scheduler: No available hardware threads for process ID %d\n", current->dat.ID);
+            //TODO: politika kanporatzailea
         }
-        free(current);
 
 
         pthread_mutex_unlock(&queue_mutex);
-        pthread_muetex_unlock(&machine_mutex);
+        pthread_mutex_unlock(&machine_mutex);
 
-        #ifdef DEBUG
-            printf("Scheduler activated\n");
-        #endif
         pthread_mutex_lock(&clock_mutex);
     }
     pthread_mutex_unlock(&clock_mutex);
@@ -203,17 +221,21 @@ void* dispatcher(void* arg) {
         }
         pthread_mutex_unlock(&clock_mutex);
 
+        #ifdef DEBUG
+            printf("Dispatcher activated\n");
+        #endif
+
         pthread_mutex_lock(&machine_mutex);
         for (int i = 0; i < machine->num_cpus; i++) {
             for (int j = 0; j < machine->num_cores; j++) {
                 for (int z = 0; z < machine->num_hwthreads; z++) {
                     PCB *hw = &machine->cpus[i].cores[j].hwthreads[z];
-                    if (hw->egorea == KAL) {
+                    if (hw->egoera == KAL) {
                         hw->TTL--;
                         if (hw->TTL <= 0) {
-                            hw->egorea = BUK;
+                            hw->egoera = BUK;
                             #ifdef DEBUG
-                            printf("Dispatcher: finished %d process\n", hw->ID);
+                                printf("Dispatcher: finished process with ID %d\n", hw->ID);
                             #endif
                         }
                     }
@@ -227,9 +249,6 @@ void* dispatcher(void* arg) {
         pthread_cond_signal(&dispatch_cond);
         pthread_mutex_unlock(&dispatch_mutex);
 
-        #ifdef DEBUG
-            printf("Dispatcher activated\n");
-        #endif
         pthread_mutex_lock(&clock_mutex);
     }
     pthread_mutex_unlock(&clock_mutex);
@@ -238,11 +257,13 @@ void* dispatcher(void* arg) {
 
 int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, ProcessQueue_t *ProcessQueue, Machine *machine) {
     max_cycles = duration;
+    static SchedulerArgs sched_args;
+    sched_args = (SchedulerArgs){ProcessQueue, machine};
     // Initialize the clock and the timer threads
     thread_list[0] = (threadInfo){0, threadClock,       clkfreq};
     thread_list[1] = (threadInfo){0, timer,             timerfreq};
     thread_list[2] = (threadInfo){0, processGenerator,  ProcessQueue};
-    thread_list[3] = (threadInfo){0, scheduler,         ProcessQueue};
+    thread_list[3] = (threadInfo){0, scheduler,         &sched_args};
     thread_list[4] = (threadInfo){0, dispatcher,        machine};
     for (int i = 0; i < THREAD_QUANTITY; i++) {
         if (pthread_create(&thread_list[i].thread_id, NULL, thread_list[i].program, thread_list[i].params) != 0) {
