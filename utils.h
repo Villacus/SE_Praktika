@@ -1,4 +1,11 @@
+#ifndef UTILS_H
+#define UTILS_H
+
 #include "structures.h"
 
-int selectProcces();
 int addProcces(Machine *machine, PCB pcb);
+void removePCB(ProcessQueue_t *queue, Node *node);
+Node* pickIn(ProcessQueue_t *queue);
+Node* pickOut(Machine *machine);
+
+#endif

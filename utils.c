@@ -10,18 +10,15 @@ int addProcces(Machine *machine, PCB pcb) {
     for(int i = 0; i < machine->num_cpus; i++) {
         for(int j = 0; j < machine->num_cores; j++) {
             for (int z = 0; z < machine->num_hwthreads; z++) {
-                if () {
-                    machine->cpus[i].cores[j].hwthreads[z] = pcb;
-                    return 0;
-                }
-                if(machine->cpus[i].cores[j].hwthreads[z] == NULL || machine->cpus[i].cores[j].hwthreads[z].egorea == BUK) {
+                if(machine->cpus[i].cores[j].hwthreads[z].egoera == BUK) {
+                    pcb.egoera = KAL;
                     machine->cpus[i].cores[j].hwthreads[z] = pcb;
                     return 0;
                 }
             }
         }
     }
-    return -1;
+    return 1;
 }
 
 void removePCB(ProcessQueue_t *queue, Node *node) {
@@ -31,11 +28,14 @@ void removePCB(ProcessQueue_t *queue, Node *node) {
     else queue->head = node->prev;
 }
 
-Node* pick(ProcessQueue_t *queue) {
-    if (queue->head == NULL) {
-        return NULL;
-    }
+Node* pickIn(ProcessQueue_t *queue) {
     //TODO: Pick
+    return queue->head;
+    printf("%d",queue->head->dat.ID);
+    return NULL;
+}
 
-
+Node* pickOut(Machine *machine) {
+    printf("%d",machine->cpus[0].cores[0].hwthreads[0].ID);
+    return NULL;
 }

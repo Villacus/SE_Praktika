@@ -1,5 +1,8 @@
 // Definizioak eta Datu egiturak
 
+#ifndef STRUCTURES_H
+#define STRUCTURES_H
+
 #define THREAD_QUANTITY 5
 #define KAL 0
 #define BUK 1
@@ -8,7 +11,7 @@
 typedef struct {
     int ID;
     int TTL;
-    int egorea;
+    int egoera;
 } PCB;
 
 typedef struct Node {
@@ -41,3 +44,5 @@ typedef struct {
     ProcessQueue_t *queue;
     Machine *machine;
 } SchedulerArgs;
+
+#endif
