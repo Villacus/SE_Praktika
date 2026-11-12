@@ -25,23 +25,23 @@ int init_params(int argc, char *argv[]) {
         long tmp = atoi(argv[i + 1]);
 
 
-        if (tmp == 0) {
+        if (!tmp) {
             fprintf(stderr, "Argument %d is not a number.", i+1);
             return 1;
         }
 
-        if (tmp < 1 || tmp < 65536) {
+        if (tmp < 1 || tmp > 65536) {
             fprintf(stderr, "Argument out of range: %ld\n", tmp);
             return 1;
         }
 
-        if (strcmp(argument, "-duration") == 0) duration = tmp;
+        if (!strcmp(argument, "-duration")) duration = tmp;
         else if (tmp < 256) {
-            if (strcmp(argument, "-cpus") == 0) cpus = tmp;
-            else if (strcmp(argument, "-cores") == 0) cores = tmp;
-            else if (strcmp(argument, "-hwthreads") == 0) hwthreads = tmp;
-            else if (strcmp(argument, "-clock-freq") == 0) clkfreq = tmp;
-            else if (strcmp(argument, "-timer-freq") == 0) timerfreq = tmp;
+            if (!strcmp(argument, "-cpus")) cpus = tmp;
+            else if (!strcmp(argument, "-cores")) cores = tmp;
+            else if (!strcmp(argument, "-hwthreads")) hwthreads = tmp;
+            else if (!strcmp(argument, "-clock-freq")) clkfreq = tmp;
+            else if (!strcmp(argument, "-timer-freq")) timerfreq = tmp;
             else {
                 fprintf(stderr, "Error with the argument %s\n", argument);
                 return 1;
@@ -72,28 +72,40 @@ int init() {
     ProcessQueue->head = NULL;
     ProcessQueue->tail = NULL;
 
-    if (threads_init(&clkfreq, duration, &timerfreq, ProcessQueue, &machine) != 0) {
-        return 1;
-    }
 
     machine.num_cpus = cpus;
+    machine.num_cores = cores;
+    machine.num_hwthreads = hwthreads;
     machine.cpus = calloc(cpus, sizeof(CPU));
     if (machine.cpus == NULL) {
         fprintf(stderr, "Failed to allocate memory for machine cpus\n");
         return 1;
     }
     for (int i = 0; i < cpus; i++) {
-        machine.num_cores = cores;
         machine.cpus[i].cores = calloc(cores, sizeof(Core));
-        if (machine.cpus == NULL) {
+        if (machine.cpus[i].cores == NULL) {
             fprintf(stderr, "Failed to allocate memory for machine cpus cores\n");
             return 1;
         }
         for (int j = 0; j < cores; j++) {
-            machine.num_hwthreads = hwthreads;
             machine.cpus[i].cores[j].hwthreads = calloc(hwthreads, sizeof(PCB));
+            if (machine.cpus[i].cores[j].hwthreads == NULL) {
+                fprintf(stderr, "Failed to allocate hwthreads\n");
+                return 1;
+            }
+            for (int z = 0; z < hwthreads; z++) {
+                machine.cpus[i].cores[j].hwthreads[z].ID = -1;
+                machine.cpus[i].cores[j].hwthreads[z].TTL = -1;
+                machine.cpus[i].cores[j].hwthreads[z].egoera = BUK;
+            }
         }
     }
+
+
+    if (threads_init(&clkfreq, duration, &timerfreq, ProcessQueue, &machine) != 0) {
+        return 1;
+    }
+
     return 0;
 }
 
