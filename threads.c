@@ -123,6 +123,7 @@ void* processGenerator(void* arg) {
         
         pthread_mutex_lock(&queue_mutex);
         new_node->next = ProcessQueue->tail;
+        ProcessQueue->tail->prev = new_node;
         ProcessQueue->tail = new_node;
         if (ProcessQueue->head == NULL) {
             ProcessQueue->head = new_node;
