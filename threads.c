@@ -255,7 +255,9 @@ void* scheduler(void* arg) {
 }
 
 void* dispatcher(void* arg) {
-    Machine *machine = arg;
+    DispatcherArgs *args = arg;
+    Machine *machine = args->machine;
+    ProcessQueue_t *finishedQueue = args->finishedQueue;
     #ifdef DEBUG
         printf("Dispatcher thread started\n");
     #endif
@@ -272,6 +274,15 @@ void* dispatcher(void* arg) {
         #endif
 
         pthread_mutex_lock(&machine_mutex);
+        Node *current = finishedQueue->head;
+        while(current != NULL) {
+            
+
+        #ifdef DEBUG
+            printf("Dispatcher: finished process with ID %d\n", hw->ID);
+        #endif
+        }
+
         for (int i = 0; i < machine->num_cpus; i++) {
             for (int j = 0; j < machine->num_cores; j++) {
                 for (int z = 0; z < machine->num_hwthreads; z++) {
@@ -305,15 +316,17 @@ int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, Queues
     max_cycles = duration;
     static SchedulerArgs sched_args;
     static ClkArgs clk_args;
+    static DispatcherArgs dsp_args;
     sched_args = (SchedulerArgs){queues->readyQueue, machine};
     clk_args = (ClkArgs) {clkfreq, queues->finishedQueue, machine};
+    dsp_args = (DispatcherArgs) {queues->finishedQueue, machine}
 
     // Initialize the clock and the timer threads
     thread_list[0] = (threadInfo){0, threadClock,       &clk_args};
     thread_list[1] = (threadInfo){0, timer,             timerfreq};
     thread_list[2] = (threadInfo){0, processGenerator,  queues->readyQueue};
     thread_list[3] = (threadInfo){0, scheduler,         &sched_args};
-    thread_list[4] = (threadInfo){0, dispatcher,        machine};
+    thread_list[4] = (threadInfo){0, dispatcher,        &dsp_args};
     for (int i = 0; i < THREAD_QUANTITY; i++) {
         if (pthread_create(&thread_list[i].thread_id, NULL, thread_list[i].program, thread_list[i].params)) {
             fprintf(stderr, "Error creating %d thread\n", i);

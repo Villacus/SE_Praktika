@@ -55,5 +55,9 @@ typedef struct {
     Machine *machine;
 } ClkArgs;
 
+typedef struct {
+    ProcessQueue_t *finishedQueue;
+    Machine *machine;
+} DispatcherArgs;
 
 #endif
