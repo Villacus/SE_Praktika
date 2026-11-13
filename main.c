@@ -6,7 +6,7 @@
 #include "structures.h"
 #include "threads.h"
 
-static ProcessQueue_t *ProcessQueue = NULL;
+static Queues_t *queues = NULL;
 static Machine machine;
 static uint8_t cpus = 2;
 static uint8_t cores = 4;
@@ -15,7 +15,7 @@ static uint8_t clkfreq = 1;
 static uint8_t timerfreq = 5;
 static uint16_t duration = 100;
 
-int init_params(int argc, char *argv[]) {
+static int init_params(int argc, char *argv[]) {
     if (argc < 2) {
         printf("Initializing with default values:\n");
     }
@@ -63,14 +63,30 @@ int init_params(int argc, char *argv[]) {
     return 0;
 }
 
-int init() {
-    ProcessQueue = malloc(sizeof(ProcessQueue_t));
-    if (ProcessQueue == NULL) {
-        fprintf(stderr, "Failed to allocate memory for ProcessQueue\n");
+static int init() {
+    queues = malloc(sizeof(Queues_t));
+    if (queues == NULL) {
+        fprintf(stderr, "Failed to allocate memory for Queues\n");
         return 1;
     }
-    ProcessQueue->head = NULL;
-    ProcessQueue->tail = NULL;
+
+
+    queues->finishedQueue = malloc(sizeof(ProcessQueue_t));
+    if (queues->finishedQueue == NULL) {
+        fprintf(stderr, "Failed to allocate memory for FinishedQueue\n");
+        return 1;
+    }
+    queues->finishedQueue->head = NULL;
+    queues->finishedQueue->tail = NULL;
+
+
+    queues->readyQueue = malloc(sizeof(ProcessQueue_t));
+    if (queues->readyQueue == NULL) {
+        fprintf(stderr, "Failed to allocate memory for ReadyQueue\n");
+        return 1;
+    }
+    queues->readyQueue->head = NULL;
+    queues->readyQueue->tail = NULL;
 
 
     machine.num_cpus = cpus;
@@ -96,31 +112,27 @@ int init() {
             for (int z = 0; z < hwthreads; z++) {
                 machine.cpus[i].cores[j].hwthreads[z].ID = -1;
                 machine.cpus[i].cores[j].hwthreads[z].TTL = -1;
-                machine.cpus[i].cores[j].hwthreads[z].egoera = BUK;
+                machine.cpus[i].cores[j].hwthreads[z].egoera = FINISHED;
             }
         }
     }
 
 
-    if (threads_init(&clkfreq, duration, &timerfreq, ProcessQueue, &machine) != 0) {
+    if (threads_init(&clkfreq, duration, &timerfreq, queues, &machine)) {
         return 1;
     }
 
     return 0;
 }
 
-int end() {
+static int end() {
     // Clean up resources and terminate threads
     threads_cleanup(THREAD_QUANTITY);
     
-    Node *current = ProcessQueue->head;
-
-    while (current != NULL) {
-        Node *next = current->next;
-        free(current);
-        current = next;
-    }
-    free(ProcessQueue);
+    freeQueue(queues->finishedQueue);
+    freeQueue(queues->readyQueue);
+    free(queues->finishedQueue);
+    free(queues->readyQueue);
 
     for (int i = 0; i < cpus; i++) {
         for (int j = 0; j < cores; j++) {
@@ -133,15 +145,27 @@ int end() {
 
 }
 
+static void freeQueue(ProcessQueue_t *q) {
+    if (q == NULL) return;
+
+    Node *current = q->head;
+    while (current != NULL) {
+        Node *next = current->next;
+        free(current);
+        current = next;
+    }
+    free(q);
+}
+
 
 int main(int argc, char *argv[]) {
 
-    if (init_params(argc, argv) != 0 || init() != 0) {
+    if (init_params(argc, argv) || init()) {
         fprintf(stderr, "Error initializing the system\n");
         return 1;
     }
 
-    if(end() != 0) {
+    if(end()) {
         fprintf(stderr, "Error cleaning up the system");
         return 1;
     }

@@ -4,9 +4,9 @@
 #define STRUCTURES_H
 
 #define THREAD_QUANTITY 5
-#define KAL 0
-#define BUK 1
-#define ITX 2
+#define READY 0
+#define RUNNING 1
+#define FINISHED 2
 
 typedef struct {
     int ID;
@@ -23,8 +23,12 @@ typedef struct Node {
 typedef struct {
     Node *head;
     Node *tail;
+    
 } ProcessQueue_t;
-
+typedef struct {
+    ProcessQueue_t *readyQueue;
+    ProcessQueue_t *finishedQueue;
+} Queues_t;
 typedef struct {
     PCB *hwthreads;
 } Core;
@@ -41,8 +45,15 @@ typedef struct {
 } Machine;
 
 typedef struct {
-    ProcessQueue_t *queue;
+    ProcessQueue_t *readyQueue;
     Machine *machine;
 } SchedulerArgs;
+
+typedef struct {
+    int clkfreq;
+    ProcessQueue_t *finishedQueue;
+    Machine *machine;
+} ClkArgs;
+
 
 #endif

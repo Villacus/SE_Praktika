@@ -33,7 +33,12 @@ static threadInfo thread_list[THREAD_QUANTITY];
 
 
 void* threadClock(void* arg) {
-    float fperiod = 1.0/(*(uint8_t*)arg);
+    ClkArgs *args = (ClkArgs*)arg;
+    int clkfreq = args->clkfreq;
+    ProcessQueue_t *finishedQueue = args->finishedQueue;
+    Machine *machine = args->machine;
+
+    float fperiod = 1.0/clkfreq;
     struct timespec ts;
     ts.tv_sec = (int)fperiod;
     ts.tv_nsec = (fperiod - ts.tv_sec) * 1000000000;
@@ -45,6 +50,47 @@ void* threadClock(void* arg) {
     while(!finished) {
         pthread_mutex_unlock(&clock_mutex);
         nanosleep(&ts, NULL);
+
+
+        pthread_mutex_lock(&machine_mutex);
+
+        for(int i = 0; i < machine->num_cpus; i++) {
+            for(int j = 0; j < machine->num_cores; j++) {
+                for (int z = 0; z < machine->num_hwthreads; z++) {
+                    if(machine->cpus[i].cores[j].hwthreads[z].egoera == RUNNING) {
+                        machine->cpus[i].cores[j].hwthreads[z].TTL -= 1;
+                        if (machine->cpus[i].cores[j].hwthreads[z].TTL <= 0) {
+                            machine->cpus[i].cores[j].hwthreads[z].egoera = FINISHED;
+                            Node *new_node = malloc(sizeof(Node));
+
+                            if (new_node == NULL) {
+                                fprintf(stderr, "Failed to allocate memory for new process node\n");
+                                pthread_mutex_lock(&clock_mutex);
+                                continue;
+                            }
+                            new_node->dat = machine->cpus[i].cores[j].hwthreads[z];
+                            new_node->prev = NULL;
+                            
+                            pthread_mutex_lock(&queue_mutex);
+                            new_node->next = finishedQueue->tail;
+                            if (finishedQueue->tail != NULL) {
+                                finishedQueue->tail->prev = new_node;
+                            }
+                            finishedQueue->tail = new_node;
+                            if (finishedQueue->head == NULL) {
+                                finishedQueue->head = new_node;
+                                finishedQueue->tail = new_node;
+                            }
+                            pthread_mutex_unlock(&queue_mutex);
+
+                        }
+                    }
+                }
+            }
+        }
+        pthread_mutex_unlock(&machine_mutex);
+
+
         pthread_mutex_lock(&clock_mutex);
         #ifdef DEBUG
             printf("Clock tick\n");
@@ -112,7 +158,7 @@ void* processGenerator(void* arg) {
         PCB new_process;
         new_process.ID = current_id;
         new_process.TTL = rand() % 10;
-        new_process.egoera = ITX;
+        new_process.egoera = READY;
 
         current_id++;
 
@@ -171,7 +217,7 @@ void* scheduler(void* arg) {
 
         pthread_mutex_lock(&queue_mutex);
         pthread_mutex_lock(&machine_mutex);
-        if (args->queue == NULL) {
+        if (args->readyQueue == NULL) {
             #ifdef DEBUG
                 printf("Scheduler: There is not process in the queue to select\n");
             #endif
@@ -181,7 +227,7 @@ void* scheduler(void* arg) {
             continue;
         }
 
-        Node *current = pickIn(args->queue);
+        Node *current = pickIn(args->readyQueue);
         if (current == NULL) {
             pthread_mutex_unlock(&queue_mutex);
             pthread_mutex_unlock(&machine_mutex);
@@ -190,7 +236,7 @@ void* scheduler(void* arg) {
         } 
 
         if(!addProcces(args->machine, current->dat)) {
-            removePCB(args->queue, current);
+            removePCB(args->readyQueue, current);
             printf("Scheduler: added process with ID %d and TTL %d\n",current->dat.ID, current->dat.TTL);
             free(current);
         } else {
@@ -230,10 +276,10 @@ void* dispatcher(void* arg) {
             for (int j = 0; j < machine->num_cores; j++) {
                 for (int z = 0; z < machine->num_hwthreads; z++) {
                     PCB *hw = &machine->cpus[i].cores[j].hwthreads[z];
-                    if (hw->egoera == KAL) {
+                    if (hw->egoera == RUNNING) {
                         hw->TTL--;
                         if (hw->TTL <= 0) {
-                            hw->egoera = BUK;
+                            hw->egoera = FINISHED;
                             #ifdef DEBUG
                                 printf("Dispatcher: finished process with ID %d\n", hw->ID);
                             #endif
@@ -255,18 +301,21 @@ void* dispatcher(void* arg) {
     return NULL;
 }
 
-int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, ProcessQueue_t *ProcessQueue, Machine *machine) {
+int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, Queues_t *queues, Machine *machine) {
     max_cycles = duration;
     static SchedulerArgs sched_args;
-    sched_args = (SchedulerArgs){ProcessQueue, machine};
+    static ClkArgs clk_args;
+    sched_args = (SchedulerArgs){queues->readyQueue, machine};
+    clk_args = (ClkArgs) {clkfreq, queues->finishedQueue, machine};
+
     // Initialize the clock and the timer threads
-    thread_list[0] = (threadInfo){0, threadClock,       clkfreq};
+    thread_list[0] = (threadInfo){0, threadClock,       &clk_args};
     thread_list[1] = (threadInfo){0, timer,             timerfreq};
-    thread_list[2] = (threadInfo){0, processGenerator,  ProcessQueue};
+    thread_list[2] = (threadInfo){0, processGenerator,  queues->readyQueue};
     thread_list[3] = (threadInfo){0, scheduler,         &sched_args};
     thread_list[4] = (threadInfo){0, dispatcher,        machine};
     for (int i = 0; i < THREAD_QUANTITY; i++) {
-        if (pthread_create(&thread_list[i].thread_id, NULL, thread_list[i].program, thread_list[i].params) != 0) {
+        if (pthread_create(&thread_list[i].thread_id, NULL, thread_list[i].program, thread_list[i].params)) {
             fprintf(stderr, "Error creating %d thread\n", i);
             finished = 1;
             pthread_cond_broadcast(&tick_cond);
