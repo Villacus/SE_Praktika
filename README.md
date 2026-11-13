@@ -48,7 +48,7 @@ Hari bakoitzari p_thread(NULL) egiten zaio jasotzeko eta ez uzteko exekuzio buka
 
 #### Exekuzioa
 
-
+Sortzen da prozesuen ilara eta definitzen dira bere burua eta isatsa NULL bezala, conprobatzen da parametroak ondo jaso direla edo ez dela jaso inolako balio arrarorik, harien hasieraketa egiten du, eta ziklo maximora iristean, hariak jasotzen dira, baliabideak liberatu eta programa bukatzen da
 
 
 
