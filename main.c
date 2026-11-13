@@ -6,6 +6,8 @@
 #include "structures.h"
 #include "threads.h"
 
+#define POLICY_NUM 5
+
 static ProcessQueue_t *ProcessQueue = NULL;
 static Machine machine;
 static uint8_t cpus = 2;
@@ -14,6 +16,12 @@ static uint8_t hwthreads = 2;
 static uint8_t clkfreq = 1;
 static uint8_t timerfreq = 5;
 static uint16_t duration = 100;
+static char policy[] = "fcfs";
+static uint8_t quantum = 4;
+static uint8_t aging = 5;
+static char*policy_list[POLICY_NUM] = {"fcfs","sjf","roro","lehe","mlfq"};
+
+
 
 int init_params(int argc, char *argv[]) {
     if (argc < 2) {
@@ -21,10 +29,28 @@ int init_params(int argc, char *argv[]) {
     }
 
     for(int i=1; i<argc; i+=2){
+        int found_policy=1;
         char *argument = argv[i];
+         if(!strcmp(argument,"-policy")){
+            char tmp[] = "";
+            printf("%s",argv[i+1]);
+            strcpy(tmp,argv[i + 1]);
+            found_policy=0;
+            for(int j=0; j<POLICY_NUM; j++){
+                if(!strcmp(tmp,policy_list[i])){
+                    strcpy(policy,tmp);
+                    found_policy=1;
+                }
+            }
+            if(!found_policy){
+                fprintf(stderr, "Argument %s is not a policy \n ", tmp);
+                return 1;
+            }
+        }else{
         long tmp = atoi(argv[i + 1]);
+        
 
-
+       
         if (!tmp) {
             fprintf(stderr, "Argument %d is not a number.", i+1);
             return 1;
@@ -49,6 +75,7 @@ int init_params(int argc, char *argv[]) {
         } else {
             fprintf(stderr, "Unknown argument: %s\n", argument);
             return 1;
+        }
         }
     }
 
