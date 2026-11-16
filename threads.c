@@ -92,7 +92,7 @@ void* threadClock(void* arg) {
 
 
         pthread_mutex_lock(&clock_mutex);
-        #ifdef DEBUG
+        #ifdef CLKTICK
             printf("Clock tick\n");
         #endif
         while(done < tenp_kop)
@@ -120,11 +120,17 @@ void* timer(void* arg) {
     pthread_mutex_lock(&clock_mutex);
     tenp_kop++;
     while (!finished) {
+        
+        done++;
+        pthread_cond_signal(&tenp_cond);
+        if(!finished)
+            pthread_cond_wait(&clock_cond, &clock_mutex);
+        
         tmp++;
 
         if (tmp == timer_freq) {
             tmp = 0;
-            #ifdef DEBUG
+            #ifdef TTICK
                 printf("Timer tick\n");
             #endif
             pthread_cond_broadcast(&tick_cond);
@@ -132,10 +138,7 @@ void* timer(void* arg) {
 
         }
 
-        done++;
-        pthread_cond_signal(&tenp_cond);
-        if(!finished)
-            pthread_cond_wait(&clock_cond, &clock_mutex);
+
     }
     pthread_mutex_unlock(&clock_mutex);
     return NULL;
