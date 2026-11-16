@@ -38,9 +38,9 @@ typedef struct {
 } CPU;
 
 typedef struct {
-    int num_cpus;
-    int num_cores;
-    int num_hwthreads;
+    uint8_t num_cpus;
+    uint8_t num_cores;
+    uint8_t num_hwthreads;
     CPU *cpus;
 } Machine;
 
@@ -50,7 +50,7 @@ typedef struct {
 } SchedulerArgs;
 
 typedef struct {
-    int clkfreq;
+    uint8_t clkfreq;
     ProcessQueue_t *finishedQueue;
     Machine *machine;
 } ClkArgs;

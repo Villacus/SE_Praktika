@@ -323,8 +323,8 @@ int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, Queues
     static ClkArgs clk_args;
     static DispatcherArgs dsp_args;
     sched_args = (SchedulerArgs){queues->readyQueue, machine};
-    clk_args = (ClkArgs) {clkfreq, queues->finishedQueue, machine};
-    dsp_args = (DispatcherArgs) {queues->finishedQueue, machine}
+    clk_args = (ClkArgs) {*clkfreq, queues->finishedQueue, machine};
+    dsp_args = (DispatcherArgs) {queues->finishedQueue, machine};
 
     // Initialize the clock and the timer threads
     thread_list[0] = (threadInfo){0, threadClock,       &clk_args};
