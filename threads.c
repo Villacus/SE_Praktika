@@ -20,7 +20,7 @@ static pthread_cond_t tick_cond = PTHREAD_COND_INITIALIZER;
 static pthread_cond_t dispatch_cond = PTHREAD_COND_INITIALIZER;
 
 static uint8_t done = 0, tenp_kop = 0, finished = 0, dispatch_done = 0;
-static uint16_t current_id;
+static uint16_t current_id, free_hw;
 static uint64_t max_cycles = 0, current_cycle = 0;
 
 typedef struct {
@@ -218,13 +218,11 @@ void* scheduler(void* arg) {
         #endif
 
         pthread_mutex_lock(&queue_mutex);
-        pthread_mutex_lock(&machine_mutex);
         if (args->readyQueue == NULL) {
             #ifdef DEBUG
                 printf("Scheduler: There is not process in the queue to select\n");
             #endif
             pthread_mutex_unlock(&queue_mutex);
-            pthread_mutex_unlock(&machine_mutex);
             pthread_mutex_lock(&clock_mutex);
             continue;
         }
@@ -232,24 +230,13 @@ void* scheduler(void* arg) {
         Node *current = pickIn(args->readyQueue);
         if (current == NULL) {
             pthread_mutex_unlock(&queue_mutex);
-            pthread_mutex_unlock(&machine_mutex);
             pthread_mutex_lock(&clock_mutex);
             continue;
         } 
 
-        if(!addProcces(args->machine, current->dat)) {
-            removePCB(args->readyQueue, current);
-            printf("Scheduler: added process with ID %d and TTL %d\n",current->dat.ID, current->dat.TTL);
-            free(current);
-        } else {
-            fprintf(stderr, "Scheduler: No available hardware threads for process ID %d\n", current->dat.ID);
-            //TODO: politika kanporatzailea
-        }
-
+        //TODO: send the current process to dispatcher
 
         pthread_mutex_unlock(&queue_mutex);
-        pthread_mutex_unlock(&machine_mutex);
-
         pthread_mutex_lock(&clock_mutex);
     }
     pthread_mutex_unlock(&clock_mutex);
@@ -259,6 +246,7 @@ void* scheduler(void* arg) {
 void* dispatcher(void* arg) {
     DispatcherArgs *args = arg;
     Machine *machine = args->machine;
+    ProcessQueue_t *readyQueue = args->readyQueue;
     ProcessQueue_t *finishedQueue = args->finishedQueue;
     #ifdef DEBUG
         printf("Dispatcher thread started\n");
@@ -281,29 +269,27 @@ void* dispatcher(void* arg) {
             Node *prev = current->prev;
             printf("Dispatcher: Finished process whit ID %d\n", current->dat.ID);
             free(current);
+            free_hw++;
             current = prev;
         }
         *finishedQueue = (ProcessQueue_t){NULL, NULL};
         pthread_mutex_unlock(&queue_mutex);
 
+        //TODO: schedulerrari galdetzu zein dijoan
+
         pthread_mutex_lock(&machine_mutex);
-        for (int i = 0; i < machine->num_cpus; i++) {
-            for (int j = 0; j < machine->num_cores; j++) {
-                for (int z = 0; z < machine->num_hwthreads; z++) {
-                    PCB *hw = &machine->cpus[i].cores[j].hwthreads[z];
-                    if (hw->egoera == RUNNING) {
-                        hw->TTL--;
-                        if (hw->TTL <= 0) {
-                            hw->egoera = FINISHED;
-                            #ifdef DEBUG
-                                printf("Dispatcher: finished process with ID %d\n", hw->ID);
-                            #endif
-                        }
-                    }
-                }
-            }
+        pthread_mutex_lock(&queue_mutex);
+        if(!addProcces(machine, current->dat)) {
+            removePCB(args->readyQueue, current);
+            free_hw++;
+            printf("Dispatcher: added process with ID %d and TTL %d\n",current->dat.ID, current->dat.TTL);
+            free(current);
+        } else {
+            printf("Dispatcher: No available hardware threads for process ID %d\n", current->dat.ID);
+            //TODO: politika kanporatzailea
         }
         pthread_mutex_unlock(&machine_mutex);
+        pthread_mutex_unlock(&queue_mutex);
 
         pthread_mutex_lock(&dispatch_mutex);
         dispatch_done = 1;
@@ -324,6 +310,8 @@ int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, Queues
     sched_args = (SchedulerArgs){queues->readyQueue, machine};
     clk_args = (ClkArgs) {*clkfreq, queues->finishedQueue, machine};
     dsp_args = (DispatcherArgs) {queues->finishedQueue, machine};
+    free_hw = machine->num_cpus * machine->num_cores * machine->num_hwthreads;
+    dsp_args = (DispatcherArgs){queues->readyQueue, queues->finishedQueue, machine};
     tenp_kop++;
 
     // Initialize the clock and the timer threads

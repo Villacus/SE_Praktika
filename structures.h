@@ -56,6 +56,7 @@ typedef struct {
 } ClkArgs;
 
 typedef struct {
+    ProcessQueue_t *readyQueue;
     ProcessQueue_t *finishedQueue;
     Machine *machine;
 } DispatcherArgs;
