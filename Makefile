@@ -1,7 +1,7 @@
 CC = gcc
 DEFINES = -DDEBUG -DCLKTICK -DTTICK
 CFLAGS = -Wall -pthread -Wextra
-CFLAGSFULL = -fsanitize=address main.c
+CFLAGSFULL = -fsanitize=address
 TARGET = main
 SRCS = main.c threads.c utils.c
 
@@ -11,4 +11,4 @@ $(TARGET): $(SRCS)
 clean:
 	rm -f $(TARGET)
 full:
-	$(CC) $(CFLAGS) $(DEFINES) $(SRCS) -o $(TARGET)
+	$(CC) $(CFLAGS) $(CFLAGSFULL) $(DEFINES) $(SRCS) -o $(TARGET)
