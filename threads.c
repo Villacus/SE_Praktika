@@ -37,7 +37,6 @@ void* threadClock(void* arg) {
     int clkfreq = args->clkfreq;
     ProcessQueue_t *finishedQueue = args->finishedQueue;
     Machine *machine = args->machine;
-
     float fperiod = 1.0/clkfreq;
     struct timespec ts;
     ts.tv_sec = (int)fperiod;
@@ -82,6 +81,7 @@ void* threadClock(void* arg) {
                                 finishedQueue->tail = new_node;
                             }
                             pthread_mutex_unlock(&queue_mutex);
+                            printf("Clock: set finished process with ID %d\n", machine->cpus[i].cores[j].hwthreads[z].ID);
 
                         }
                     }
@@ -276,16 +276,18 @@ void* dispatcher(void* arg) {
             printf("Dispatcher activated\n");
         #endif
 
-        pthread_mutex_lock(&machine_mutex);
+        pthread_mutex_lock(&queue_mutex);
         Node *current = finishedQueue->head;
         while(current != NULL) {
-            
-
-        #ifdef DEBUG
-            printf("Dispatcher: finished process with ID %d\n", hw->ID);
-        #endif
+            Node *prev = current->prev;
+            printf("Dispatcher: Finished process whit ID %d\n", current->dat.ID);
+            free(current);
+            current = prev;
         }
+        *finishedQueue = (ProcessQueue_t){NULL, NULL};
+        pthread_mutex_unlock(&queue_mutex);
 
+        pthread_mutex_lock(&machine_mutex);
         for (int i = 0; i < machine->num_cpus; i++) {
             for (int j = 0; j < machine->num_cores; j++) {
                 for (int z = 0; z < machine->num_hwthreads; z++) {
