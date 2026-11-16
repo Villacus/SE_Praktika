@@ -36,6 +36,7 @@ Node* pickIn(ProcessQueue_t *queue) {
 }
 
 Node* pickOut(Machine *machine) {
-    printf("%d",machine->cpus[0].cores[0].hwthreads[0].ID);
+    (void)machine;
+    printf("pickout deitua");
     return NULL;
 }
