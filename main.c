@@ -15,6 +15,19 @@ static uint8_t clkfreq = 1;
 static uint8_t timerfreq = 5;
 static uint16_t duration = 100;
 
+
+static void freeQueue(ProcessQueue_t *q) {
+    if (q == NULL) return;
+
+    Node *current = q->head;
+    while (current != NULL) {
+        Node *next = current->next;
+        free(current);
+        current = next;
+    }
+    free(q);
+}
+
 static int init_params(int argc, char *argv[]) {
     if (argc < 2) {
         printf("Initializing with default values:\n");
@@ -131,8 +144,7 @@ static int end() {
     
     freeQueue(queues->finishedQueue);
     freeQueue(queues->readyQueue);
-    free(queues->finishedQueue);
-    free(queues->readyQueue);
+    free(queues);
 
     for (int i = 0; i < cpus; i++) {
         for (int j = 0; j < cores; j++) {
@@ -144,19 +156,6 @@ static int end() {
     return 0;
 
 }
-
-static void freeQueue(ProcessQueue_t *q) {
-    if (q == NULL) return;
-
-    Node *current = q->head;
-    while (current != NULL) {
-        Node *next = current->next;
-        free(current);
-        current = next;
-    }
-    free(q);
-}
-
 
 int main(int argc, char *argv[]) {
 
