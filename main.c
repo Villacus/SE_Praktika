@@ -19,7 +19,7 @@ static uint16_t duration = 100;
 static char policy[] = "fcfs";
 static uint8_t quantum = 4;
 static uint8_t aging = 5;
-static char*policy_list[POLICY_NUM] = {"fcfs","sjf","roro","lehe","mlfq"};
+static char*policy_list[POLICY_NUM] = {"fcfs","sjf","rr","lehe","mlfq"} ;
 
 
 
@@ -28,54 +28,61 @@ int init_params(int argc, char *argv[]) {
         printf("Initializing with default values:\n");
     }
 
-    for(int i=1; i<argc; i+=2){
-        int found_policy=1;
+    for (int i = 1; i < argc; i+=2) {
+        
         char *argument = argv[i];
-         if(!strcmp(argument,"-policy")){
-            char tmp[] = "";
-            printf("%s",argv[i+1]);
-            strcpy(tmp,argv[i + 1]);
-            found_policy=0;
-            for(int j=0; j<POLICY_NUM; j++){
-                if(!strcmp(tmp,policy_list[i])){
-                    strcpy(policy,tmp);
-                    found_policy=1;
+
+        int found_policy=1;
+
+
+         if (!strcmp(argument,"-policy")) {
+
+            char *tmp = argv[i+1];
+            found_policy = 0;
+
+            for (int j = 0; j < POLICY_NUM; j++){
+
+                if (!strcmp(tmp, policy_list[j])){
+                    strcpy(policy, tmp);
+                    found_policy = 1;
                 }
             }
             if(!found_policy){
                 fprintf(stderr, "Argument %s is not a policy \n ", tmp);
                 return 1;
             }
-        }else{
-        long tmp = atoi(argv[i + 1]);
+        } else {
+            long tmp = atoi(argv[i + 1]);
+            
+
         
-
-       
-        if (!tmp) {
-            fprintf(stderr, "Argument %d is not a number.", i+1);
-            return 1;
-        }
-
-        if (tmp < 1 || tmp > 65536) {
-            fprintf(stderr, "Argument out of range: %ld\n", tmp);
-            return 1;
-        }
-
-        if (!strcmp(argument, "-duration")) duration = tmp;
-        else if (tmp < 256) {
-            if (!strcmp(argument, "-cpus")) cpus = tmp;
-            else if (!strcmp(argument, "-cores")) cores = tmp;
-            else if (!strcmp(argument, "-hwthreads")) hwthreads = tmp;
-            else if (!strcmp(argument, "-clock-freq")) clkfreq = tmp;
-            else if (!strcmp(argument, "-timer-freq")) timerfreq = tmp;
-            else {
-                fprintf(stderr, "Error with the argument %s\n", argument);
+            if (!tmp) {
+                fprintf(stderr, "Argument %d is not a number.", i+1);
                 return 1;
             }
-        } else {
-            fprintf(stderr, "Unknown argument: %s\n", argument);
-            return 1;
-        }
+
+            if (tmp < 1 || tmp > 65536) {
+                fprintf(stderr, "Argument out of range: %ld\n", tmp);
+                return 1;
+            }
+
+            if (!strcmp(argument, "-duration")) duration = tmp;
+            else if (tmp < 256) {
+                if (!strcmp(argument, "-cpus")) cpus = tmp;
+                else if (!strcmp(argument, "-cores")) cores = tmp;
+                else if (!strcmp(argument, "-hwthreads")) hwthreads = tmp;
+                else if (!strcmp(argument, "-clock-freq")) clkfreq = tmp;
+                else if (!strcmp(argument, "-timer-freq")) timerfreq = tmp;
+                else if (!strcmp(argument, "-quantum")) quantum = tmp;
+                else if (!strcmp(argument, "-aging")) aging = tmp;
+                else {
+                    fprintf(stderr, "Error with the argument %s\n", argument);
+                    return 1;
+                }
+            } else {
+                fprintf(stderr, "Unknown argument: %s\n", argument);
+                return 1;
+            }
         }
     }
 
@@ -85,8 +92,12 @@ int init_params(int argc, char *argv[]) {
         "  HW-threads per core: %d\n"
         "  Clock frequency: %d Hz\n"
         "  Timer frequency: %d cycles\n"
-        "  Simulation duration: %d cycles\n",
-        cpus, cores, hwthreads, clkfreq, timerfreq, duration);
+        "  Simulation duration: %d cycles\n"
+        "  Simulation policy: %s\n"
+        "  Simulation quantum: %d\n"
+        "  Simulation aging: %d\n"
+        "\n",
+        cpus, cores, hwthreads, clkfreq, timerfreq, duration, policy, quantum, aging);
     return 0;
 }
 
