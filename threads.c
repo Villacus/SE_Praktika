@@ -118,7 +118,6 @@ void* timer(void* arg) {
         printf("Timer thread started with duration: %d seconds\n", timer_freq);
     #endif
     pthread_mutex_lock(&clock_mutex);
-    tenp_kop++;
     while (!finished) {
         
         done++;
@@ -325,6 +324,7 @@ int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, Queues
     sched_args = (SchedulerArgs){queues->readyQueue, machine};
     clk_args = (ClkArgs) {*clkfreq, queues->finishedQueue, machine};
     dsp_args = (DispatcherArgs) {queues->finishedQueue, machine};
+    tenp_kop++;
 
     // Initialize the clock and the timer threads
     thread_list[0] = (threadInfo){0, threadClock,       &clk_args};
