@@ -29,10 +29,15 @@ void removePCB(ProcessQueue_t *queue, Node *node) {
 }
 
 Node* pickIn(ProcessQueue_t *queue) {
-    //TODO: Pick
-    return queue->head;
-    printf("%d",queue->head->dat.ID);
-    return NULL;
+    if (queue == NULL || queue->head == NULL) return NULL;
+
+    Node *selected = queue->head;
+    for (Node *current = queue->head->next; current != NULL; current = current->next) {
+        if (current->dat.arrival_time < selected->dat.arrival_time) {
+            selected = current;
+        }
+    }
+    return selected;
 }
 
 Node* pickOut(Machine *machine) {

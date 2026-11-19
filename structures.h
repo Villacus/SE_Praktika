@@ -3,6 +3,8 @@
 #ifndef STRUCTURES_H
 #define STRUCTURES_H
 
+#include <stdint.h>
+
 #define THREAD_QUANTITY 5
 #define READY 0
 #define RUNNING 1
@@ -11,6 +13,7 @@
 typedef struct {
     int ID;
     int TTL;
+    uint64_t arrival_time;
     int egoera;
 } PCB;
 

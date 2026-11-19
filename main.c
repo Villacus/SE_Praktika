@@ -6,8 +6,6 @@
 #include "structures.h"
 #include "threads.h"
 
-#define POLICY_NUM 5
-
 static Queues_t *queues = NULL;
 static Machine machine;
 static uint8_t cpus = 2;
@@ -17,9 +15,6 @@ static uint8_t clkfreq = 1;
 static uint8_t timerfreq = 5;
 static uint16_t duration = 100;
 static char policy[] = "fcfs";
-static uint8_t quantum = 4;
-static uint8_t aging = 5;
-static char*policy_list[POLICY_NUM] = {"fcfs","sjf","roro","lehe","mlfq"};
 
 
 static void freeQueue(ProcessQueue_t *q) {
@@ -39,25 +34,19 @@ static int init_params(int argc, char *argv[]) {
         printf("Initializing with default values:\n");
     }
 
-    for(int i=1; i<argc; i+=2){
-        int found_policy=1;
+    for (int i = 1; i < argc; i += 2) {
+        if (i + 1 >= argc) {
+            fprintf(stderr, "Missing value for argument %s\n", argv[i]);
+            return 1;
+        }
         char *argument = argv[i];
-         if(!strcmp(argument,"-policy")){
-            char tmp[] = "";
-            printf("%s",argv[i+1]);
-            strcpy(tmp,argv[i + 1]);
-            found_policy=0;
-            for(int j=0; j<POLICY_NUM; j++){
-                if(!strcmp(tmp,policy_list[i])){
-                    strcpy(policy,tmp);
-                    found_policy=1;
-                }
-            }
-            if(!found_policy){
-                fprintf(stderr, "Argument %s is not a policy \n ", tmp);
+        if (!strcmp(argument, "-policy")) {
+            if (strcmp(argv[i + 1], "fcfs")) {
+                fprintf(stderr, "Only fcfs policy is available\n");
                 return 1;
             }
-        }else{
+            strcpy(policy, "fcfs");
+        } else {
         long tmp = atoi(argv[i + 1]);
         
 
@@ -91,13 +80,14 @@ static int init_params(int argc, char *argv[]) {
     }
 
     printf("Simulation parameters:\n"
+        "  Policy: %s\n"
         "  CPUs: %d\n"
         "  Cores per CPU: %d\n"
         "  HW-threads per core: %d\n"
         "  Clock frequency: %d Hz\n"
         "  Timer frequency: %d cycles\n"
         "  Simulation duration: %d cycles\n",
-        cpus, cores, hwthreads, clkfreq, timerfreq, duration);
+        policy, cpus, cores, hwthreads, clkfreq, timerfreq, duration);
     return 0;
 }
 
