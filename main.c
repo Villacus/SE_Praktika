@@ -20,7 +20,7 @@ static char policy[] = "fcfs";
 static void freeQueue(ProcessQueue_t *q) {
     if (q == NULL) return;
 
-    Node *current = q->head;
+    Node *current = q->tail;
     while (current != NULL) {
         Node *next = current->next;
         free(current);
