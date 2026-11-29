@@ -28,16 +28,23 @@ void removePCB(ProcessQueue_t *queue, Node *node) {
     else queue->head = node->prev;
 }
 
-Node* pickIn(ProcessQueue_t *queue) {
+Node* pickIn(ProcessQueue_t *queue, int policy) {
     if (queue == NULL || queue->head == NULL) return NULL;
 
     Node *selected = queue->head;
-    for (Node *current = queue->head->next; current != NULL; current = current->next) {
-        if (current->dat.arrival_time < selected->dat.arrival_time) {
-            selected = current;
+    switch (policy) {
+    case POLICY_FCFS:
+        for (Node *current = queue->head->prev; current != NULL; current = current->prev) {
+            if (current->dat.arrival_time < selected->dat.arrival_time) {
+                selected = current;
+            }
         }
+        return selected;
+    case POLICY_2:
+        return NULL;
     }
-    return selected;
+
+    return NULL;
 }
 
 Node* pickOut(Machine *machine) {

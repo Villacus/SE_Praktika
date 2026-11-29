@@ -5,7 +5,7 @@
 
 int addProcces(Machine *machine, PCB pcb);
 void removePCB(ProcessQueue_t *queue, Node *node);
-Node* pickIn(ProcessQueue_t *queue);
+Node* pickIn(ProcessQueue_t *queue, int policy);
 Node* pickOut(Machine *machine);
 
 #endif

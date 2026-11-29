@@ -15,6 +15,7 @@ static uint8_t clkfreq = 1;
 static uint8_t timerfreq = 5;
 static uint16_t duration = 100;
 static char policy[] = "fcfs";
+static int scheduling_policy = POLICY_FCFS;
 
 
 static void freeQueue(ProcessQueue_t *q) {
@@ -146,7 +147,7 @@ static int init() {
     }
 
 
-    if (threads_init(&clkfreq, duration, &timerfreq, queues, &machine)) {
+    if (threads_init(&clkfreq, duration, &timerfreq, scheduling_policy, queues, &machine)) {
         return 1;
     }
 

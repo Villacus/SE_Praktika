@@ -22,6 +22,7 @@ static pthread_cond_t dispatch_cond = PTHREAD_COND_INITIALIZER;
 static uint8_t done = 0, tenp_kop = 0, finished = 0;
 static uint8_t dispatch_request = 0, dispatch_done = 0;
 static uint8_t selected_valid = 0, dispatch_success = 0;
+static Node *selected_node = NULL;
 static PCB selected_process;
 static uint16_t current_id;
 static uint64_t max_cycles = 0, current_cycle = 0;
@@ -233,12 +234,12 @@ void* scheduler(void* arg) {
 
         do {
             pthread_mutex_lock(&queue_mutex);
-            Node *current = pickIn(args->readyQueue);
+            selected_node = pickIn(args->readyQueue, args->policy);
 
             pthread_mutex_lock(&dispatch_mutex);
-            selected_valid = current != NULL;
+            selected_valid = selected_node != NULL;
             if (selected_valid) {
-                selected_process = current->dat;
+                selected_process = selected_node->dat;
             }
             dispatch_request = 1;
             dispatch_done = 0;
@@ -301,11 +302,9 @@ void* dispatcher(void* arg) {
             pthread_mutex_lock(&machine_mutex);
             pthread_mutex_lock(&queue_mutex);
             if (!addProcces(machine, process)) {
-                Node *selected = pickIn(readyQueue);
-                if (selected != NULL && selected->dat.ID == process.ID) {
-                    removePCB(readyQueue, selected);
-                    free(selected);
-                }
+                removePCB(readyQueue, selected_node);
+                free(selected_node);
+                selected_node = NULL;
                 dispatch_success = 1;
                 printf("Dispatcher: added process with ID %d and TTL %d\n", process.ID, process.TTL);
             } else {
@@ -323,12 +322,12 @@ void* dispatcher(void* arg) {
     return NULL;
 }
 
-int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, Queues_t *queues, Machine *machine) {
+int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, int policy, Queues_t *queues, Machine *machine) {
     max_cycles = duration;
     static SchedulerArgs sched_args;
     static ClkArgs clk_args;
     static DispatcherArgs dsp_args;
-    sched_args = (SchedulerArgs){queues->readyQueue, machine};
+    sched_args = (SchedulerArgs){queues->readyQueue, machine, policy};
     clk_args = (ClkArgs) {*clkfreq, queues->finishedQueue, machine};
     dsp_args = (DispatcherArgs){queues->readyQueue, queues->finishedQueue, machine};
     tenp_kop++;

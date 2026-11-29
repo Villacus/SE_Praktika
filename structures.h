@@ -10,6 +10,9 @@
 #define RUNNING 1
 #define FINISHED 2
 
+#define POLICY_FCFS 0
+#define POLICY_2 1
+
 typedef struct {
     int ID;
     int TTL;
@@ -50,6 +53,7 @@ typedef struct {
 typedef struct {
     ProcessQueue_t *readyQueue;
     Machine *machine;
+    int policy;
 } SchedulerArgs;
 
 typedef struct {
