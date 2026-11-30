@@ -36,11 +36,27 @@ static int init_params(int argc, char *argv[]) {
     }
 
     for (int i = 1; i < argc; i += 2) {
+        char *argument = argv[i];
+        if (!strcmp(argument, "--help") || !strcmp(argument, "-h")) {
+            printf("Usage: %s [options]\n\n"
+                "Options:\n"
+                "  -policy <name>      Scheduling policy (only 'fcfs' available) [default: %s]\n"
+                "  -cpus <n>           Number of CPUs (1-255)                    [default: %d]\n"
+                "  -cores <n>          Cores per CPU (1-255)                     [default: %d]\n"
+                "  -hwthreads <n>      HW-threads per core (1-255)               [default: %d]\n"
+                "  -clock-freq <n>     Clock frequency in Hz (1-255)             [default: %d]\n"
+                "  -timer-freq <n>     Timer frequency in clock cycles (1-255)   [default: %d]\n"
+                "  -duration <n>       Simulation duration in cycles (1-65536)   [default: %d]\n"
+                "  --help, -h          Show this help and exit\n\n"
+                "Example:\n"
+                "  %s -cpus 2 -cores 4 -hwthreads 2 -duration 1000\n",
+                argv[0], policy, cpus, cores, hwthreads, clkfreq, timerfreq, duration, argv[0]);
+                exit(0);
+        }
         if (i + 1 >= argc) {
             fprintf(stderr, "Missing value for argument %s\n", argv[i]);
             return 1;
         }
-        char *argument = argv[i];
         if (!strcmp(argument, "-policy")) {
             if (strcmp(argv[i + 1], "fcfs")) {
                 fprintf(stderr, "Only fcfs policy is available\n");
