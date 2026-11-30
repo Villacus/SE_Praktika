@@ -34,11 +34,6 @@ Node* pickIn(ProcessQueue_t *queue, int policy) {
     Node *selected = queue->head;
     switch (policy) {
     case POLICY_FCFS:
-        for (Node *current = queue->head->prev; current != NULL; current = current->prev) {
-            if (current->dat.arrival_time < selected->dat.arrival_time) {
-                selected = current;
-            }
-        }
         return selected;
     case POLICY_2:
         return NULL;

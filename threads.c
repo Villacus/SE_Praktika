@@ -177,12 +177,10 @@ void* processGenerator(void* arg) {
 
         // Create PCB with random ID and TTL
         PCB new_process;
-        pthread_mutex_lock(&clock_mutex);
         new_process.ID = current_id;
         new_process.TTL = (rand() % 9) + 1;
         new_process.arrival_time = current_cycle;
         current_id++;
-        pthread_mutex_unlock(&clock_mutex);
         new_process.egoera = READY;
 
         // Add the new process to the ProcessQueue
@@ -250,11 +248,8 @@ void* scheduler(void* arg) {
             pthread_mutex_lock(&dispatch_mutex);
             while (!dispatch_done && !finished)
                 pthread_cond_wait(&dispatch_cond, &dispatch_mutex);
-            uint8_t assigned = dispatch_success;
             pthread_mutex_unlock(&dispatch_mutex);
-
-            if (finished || !selected_valid || !assigned) break;
-        } while (1);
+        } while (!finished && selected_valid);
 
         pthread_mutex_lock(&clock_mutex);
     }
@@ -286,6 +281,7 @@ void* dispatcher(void* arg) {
             printf("Dispatcher activated\n");
         #endif
 
+        //Take out the finished process from the machine
         pthread_mutex_lock(&queue_mutex);
         Node *current = finishedQueue->head;
         while (current != NULL) {
@@ -297,6 +293,7 @@ void* dispatcher(void* arg) {
         *finishedQueue = (ProcessQueue_t){NULL, NULL};
         pthread_mutex_unlock(&queue_mutex);
 
+        //Add the selected process to the machine
         dispatch_success = 0;
         if (has_process) {
             pthread_mutex_lock(&machine_mutex);
