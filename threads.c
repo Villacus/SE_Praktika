@@ -83,27 +83,9 @@ void* threadClock(void* arg) {
                         machine->cpus[i].cores[j].hwthreads[z].TTL -= 1;
                         if (machine->cpus[i].cores[j].hwthreads[z].TTL <= 0) {
                             machine->cpus[i].cores[j].hwthreads[z].egoera = FINISHED;
-                            Node *new_node = malloc(sizeof(Node));
-
-                            if (new_node == NULL) {
-                                fprintf(stderr, "Failed to allocate memory for new process node\n");
-                                pthread_mutex_unlock(&machine_mutex);
-                                pthread_mutex_lock(&clock_mutex);
-                                continue;
-                            }
-                            new_node->dat = machine->cpus[i].cores[j].hwthreads[z];
-                            new_node->prev = NULL;
                             
                             pthread_mutex_lock(&queue_mutex);
-                            new_node->next = finishedQueue->tail;
-                            if (finishedQueue->tail != NULL) {
-                                finishedQueue->tail->prev = new_node;
-                            }
-                            finishedQueue->tail = new_node;
-                            if (finishedQueue->head == NULL) {
-                                finishedQueue->head = new_node;
-                                finishedQueue->tail = new_node;
-                            }
+                            enqueue(finishedQueue, machine->cpus[i].cores[j].hwthreads[z]);
                             pthread_mutex_unlock(&queue_mutex);
                             printf("Clock: set finished process with ID %d\n", machine->cpus[i].cores[j].hwthreads[z].ID);
 
@@ -183,26 +165,9 @@ void* processGenerator(void* arg) {
         current_id++;
         new_process.egoera = READY;
 
-        // Add the new process to the ProcessQueue
-        Node *new_node = malloc(sizeof(Node));
-        if (new_node == NULL) {
-            fprintf(stderr, "Failed to allocate memory for new process node\n");
-            pthread_mutex_lock(&clock_mutex);
-            continue;
-        }
-        new_node->dat = new_process;
-        new_node->prev = NULL;
-        
+        // Add the new process to the ProcessQueue      
         pthread_mutex_lock(&queue_mutex);
-        new_node->next = ProcessQueue->tail;
-        if (ProcessQueue->tail != NULL) {
-            ProcessQueue->tail->prev = new_node;
-        }
-        ProcessQueue->tail = new_node;
-        if (ProcessQueue->head == NULL) {
-            ProcessQueue->head = new_node;
-            ProcessQueue->tail = new_node;
-        }
+        enqueue(ProcessQueue, new_process);
         pthread_mutex_unlock(&queue_mutex);
 
         #ifdef DEBUG

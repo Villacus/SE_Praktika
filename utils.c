@@ -21,6 +21,26 @@ int addProcces(Machine *machine, PCB pcb) {
     return 1;
 }
 
+void enqueue(ProcessQueue_t *q, PCB pcb) {
+    // Add the new process to the ProcessQueue
+    Node *new_node = malloc(sizeof(Node));
+    if (new_node == NULL) {
+        fprintf(stderr, "Failed to allocate memory for new process node\n");
+        return;
+    }
+    new_node->dat = pcb;
+    new_node->prev = NULL;
+    new_node->next = q->tail;
+    if (q->tail != NULL) {
+        q->tail->prev = new_node;
+    }
+    q->tail = new_node;
+    if (q->head == NULL) {
+        q->head = new_node;
+        q->tail = new_node;
+    }
+}
+
 void removePCB(ProcessQueue_t *queue, Node *node) {
     if (node->prev != NULL) node->prev->next = node->next;
     else queue->tail = node->next;
