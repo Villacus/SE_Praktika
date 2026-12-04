@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <errno.h>
 #include <string.h>
 
 #include "structures.h"
@@ -13,9 +14,8 @@ static uint8_t cores = 4;
 static uint8_t hwthreads = 2;
 static uint8_t clkfreq = 1;
 static uint8_t timerfreq = 5;
-static uint16_t duration = 100;
-static uint16_t quantum = 4;
-static uint8_t aging = 5;
+static uint32_t duration = 100;
+static uint8_t quantum = 4;
 static char policy[] = "fcfs";
 static int scheduling_policy = POLICY_FCFS;
 
@@ -26,7 +26,7 @@ static void freeQueue(ProcessQueue_t *q) {
 
     Node *current = q->tail;
     while (current != NULL) {
-        Node *next = current->next;
+        Node *next = current->prev;
         free(current);
         current = next;
     }
@@ -40,10 +40,12 @@ static int init_params(int argc, char *argv[]) {
 
     for (int i = 1; i < argc; i += 2) {
         char *argument = argv[i];
-        if (!strcmp(argument, "--help") || !strcmp(argument, "-h")) {
+        if (argument[0] == '-' && argument[1] == '-') argument++;
+        if (!strcmp(argument, "-help") || !strcmp(argument, "-h")) {
             printf("Usage: %s [options]\n\n"
                 "Options:\n"
-                "  -policy <name>      Scheduling policy (only 'fcfs' available) [default: %s]\n"
+                "  -policy <name>      Scheduling policy ('fcfs' or 'rr')    [default: %s]\n"
+                "  -quantum <n>        RR quantum in cycles (1-255)          [default: %d]\n"
                 "  -cpus <n>           Number of CPUs (1-255)                    [default: %d]\n"
                 "  -cores <n>          Cores per CPU (1-255)                     [default: %d]\n"
                 "  -hwthreads <n>      HW-threads per core (1-255)               [default: %d]\n"
@@ -53,7 +55,7 @@ static int init_params(int argc, char *argv[]) {
                 "  --help, -h          Show this help and exit\n\n"
                 "Example:\n"
                 "  %s -cpus 2 -cores 4 -hwthreads 2 -duration 1000\n",
-                argv[0], policy, cpus, cores, hwthreads, clkfreq, timerfreq, duration, argv[0]);
+                argv[0], policy, quantum, cpus, cores, hwthreads, clkfreq, timerfreq, duration, argv[0]);
                 exit(0);
         }
         if (i + 1 >= argc) {
@@ -61,18 +63,18 @@ static int init_params(int argc, char *argv[]) {
             return 1;
         }
         if (!strcmp(argument, "-policy")) {
-            if (strcmp(argv[i + 1], "fcfs")) {
-                fprintf(stderr, "Only fcfs policy is available\n");
+            if (strcmp(argv[i + 1], "fcfs") && strcmp(argv[i + 1], "rr")) {
+                fprintf(stderr, "Available policies: fcfs, rr\n");
                 return 1;
             }
-            strcpy(policy, "fcfs");
+            strcpy(policy, argv[i + 1]);
+            scheduling_policy = !strcmp(policy, "rr") ? POLICY_RR : POLICY_FCFS;
         } else {
-        long tmp = atoi(argv[i + 1]);
-        
-
-       
-        if (!tmp) {
-            fprintf(stderr, "Argument %d is not a number.", i+1);
+        char *end;
+        errno = 0;
+        long tmp = strtol(argv[i + 1], &end, 10);
+        if (errno || *end != '\0') {
+            fprintf(stderr, "Argument %d is not a number.\n", i + 1);
             return 1;
         }
 
@@ -82,8 +84,13 @@ static int init_params(int argc, char *argv[]) {
         }
 
         if (!strcmp(argument, "-duration")) duration = tmp;
-        else if(strcom(argument,"-quantum")) quantum = tmp;
-        else if (tmp < 256) {
+        else if (!strcmp(argument, "-quantum")) {
+            if (tmp > 255) {
+                fprintf(stderr, "Argument out of range: %ld\n", tmp);
+                return 1;
+            }
+            quantum = tmp;
+        } else if (tmp < 256) {
             if (!strcmp(argument, "-cpus")) cpus = tmp;
             else if (!strcmp(argument, "-cores")) cores = tmp;
             else if (!strcmp(argument, "-hwthreads")) hwthreads = tmp;
@@ -108,7 +115,7 @@ static int init_params(int argc, char *argv[]) {
         "  HW-threads per core: %d\n"
         "  Clock frequency: %d Hz\n"
         "  Timer frequency: %d cycles\n"
-        "  Simulation duration: %d cycles\n",
+        "  Simulation duration: %u cycles\n",
         policy, cpus, cores, hwthreads, clkfreq, timerfreq, duration);
     return 0;
 }
@@ -168,7 +175,7 @@ static int init() {
     }
 
 
-    if (threads_init(&clkfreq, duration, &timerfreq, scheduling_policy, queues, &machine)) {
+    if (threads_init(&clkfreq, duration, &timerfreq, scheduling_policy, quantum, queues, &machine)) {
         return 1;
     }
 

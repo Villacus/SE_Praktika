@@ -11,13 +11,14 @@
 #define FINISHED 2
 
 #define POLICY_FCFS 0
-#define POLICY_2 1
+#define POLICY_RR 1
 
 typedef struct {
     int ID;
     int TTL;
     uint64_t arrival_time;
     int egoera;
+    int quantum_left;
 } PCB;
 
 typedef struct Node {
@@ -54,6 +55,7 @@ typedef struct {
     ProcessQueue_t *readyQueue;
     Machine *machine;
     int policy;
+    uint8_t quantum;
 } SchedulerArgs;
 
 typedef struct {

@@ -9,10 +9,17 @@ compile:
 - Fix `ProcessQueue` insertion: new nodes currently link from `tail` while `head` stays unchanged, so nodes after the first are not reachable from `head`.
 - Ensure every thread releases `clock_mutex` before returning, especially `dispatcher`, before destroying synchronization primitives.
 - Handle partial `pthread_create` failure without joining uninitialized thread IDs.
-- Validate command-line values and use a portable format/conversion for `uint64_t duration`.
 - Remove the stale Live Share link before publishing the repository.
 
 ## Dokumentazioa
+
+### Bigarren zatia
+
+Scheduler-ak ready ilarako prozesurik zaharrena aukeratzen du, eta Dispatcher-ak hautatutako prozesua hardware-thread libre batean esleitzen du. FCFS politikak iritsi den ordena mantentzen du; Round Robin-ek prozesuak txandakatzea ahalbidetzen du, prozesu bakar batek CPUa monopoliza ez dezan.
+
+Round Robin-en quantum-a hardware-thread bakoitzean gordetzen da. Erloju-ziklo bakoitzean decrementatzen da, baina iraungitzea timer tick bakoitzean bakarrik egiaztatzen da; beraz, prozesuak quantum-a gainditu dezake hurrengo tick-era arte, eta granularitatea `timer-freq`-ekoa da. `-policy fcfs|rr` aukerarekin politika hautatzen da, eta `-quantum N`-ek quantum-a ezartzen du (`1..255`, lehenetsia `4`).
+
+Blokeo ordena beti mantentzen da: `machine_mutex -> queue_mutex`, eta `queue_mutex -> dispatch_mutex`. Ordena koherente horrek ez du interblokeorik sortzen.
 
 ### Lehenengo zatia
 
