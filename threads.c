@@ -155,13 +155,15 @@ void* processGenerator(void* arg) {
         if (finished) {
             break;
         }
+        uint64_t cycle;
+        cycle = current_cycle;
         pthread_mutex_unlock(&clock_mutex);
 
         // Create PCB with random ID and TTL
         PCB new_process;
         new_process.ID = current_id;
         new_process.TTL = (rand() % 9) + 1;
-        new_process.arrival_time = current_cycle;
+        new_process.arrival_time = cycle;
         current_id++;
         new_process.egoera = READY;
 
@@ -213,8 +215,13 @@ void* scheduler(void* arg) {
             pthread_mutex_lock(&dispatch_mutex);
             while (!dispatch_done && !finished)
                 pthread_cond_wait(&dispatch_cond, &dispatch_mutex);
+            uint8_t assigned = dispatch_success;
+            uint8_t valid = selected_valid;
+            uint8_t stopped = finished;
             pthread_mutex_unlock(&dispatch_mutex);
-        } while (!finished && selected_valid);
+            if (stopped || !valid || !assigned)
+                break;
+        } while (1);
 
         pthread_mutex_lock(&clock_mutex);
     }
