@@ -48,7 +48,16 @@ Hari bakoitzari p_thread(NULL) egiten zaio jasotzeko eta ez uzteko exekuzio buka
 
 #### Exekuzioa
 
-Sortzen da prozesuen ilara eta definitzen dira bere burua eta isatsa NULL bezala, conprobatzen da parametroak ondo jaso direla edo ez dela jaso inolako balio arrarorik, harien hasieraketa egiten du, eta ziklo maximora iristean, hariak jasotzen dira, baliabideak liberatu eta programa bukatzen da
+### Bigarren zatia
+
+####
+
+##### Makina
+Makina zati honetan orain benetako makina bat da, makina orain datu egitura bat da, non gordetzen dira jasotako CPU-ak, gero CPU bakoitzan dauzka dauzka bere coreak eta core bakoitza dauzka bere hardware hariak. Hardware hariak orduan jasoko dituzte sortutako prozesuak eta "exekutatuko" dituzte TTL-an zikloak izaten jarraitzen dituzten bitartean. eta orduan kentzen dituzte.
+
+##### Prozesu ilarak
+Orain bi prozesu ilara daude, READY eta FINISHED, READY aurreko ilara zen, non gordetzen dira sortutako prozesuak hari libreak ez baldin badaude eta FINISHED, non dispatcherrak ateratzen dituzte hortik
+
 
 
 
