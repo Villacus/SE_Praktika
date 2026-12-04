@@ -9,8 +9,8 @@
 
 // Mutex
 static pthread_mutex_t clock_mutex = PTHREAD_MUTEX_INITIALIZER;
-static pthread_mutex_t queue_mutex = PTHREAD_MUTEX_INITIALIZER;
-static pthread_mutex_t machine_mutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t queue_mutex = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t machine_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t dispatch_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 // Conditions
@@ -34,6 +34,37 @@ typedef struct {
 }threadInfo;
 
 static threadInfo thread_list[THREAD_QUANTITY];
+
+#ifdef DEBUG
+static void print_state(Machine *machine, ProcessQueue_t *readyQueue) {
+    pthread_mutex_lock(&machine_mutex);
+    pthread_mutex_lock(&queue_mutex);
+    printf("\n=== CYCLE %lu ===\n", current_cycle);
+    printf("Hardware threads by CPU:\n");
+    for (int i = 0; i < machine->num_cpus; i++) {
+        printf(" CPU %d:\n", i);
+        for (int j = 0; j < machine->num_cores; j++)
+            for (int z = 0; z < machine->num_hwthreads; z++) {
+                PCB *thread = &machine->cpus[i].cores[j].hwthreads[z];
+                printf("   Core %d, HW %d: ", j, z);
+                if (thread->egoera == RUNNING)
+                    printf("PID %d (TTL %d)\n", thread->ID, thread->TTL);
+                else
+                    printf("free\n");
+            }
+    }
+    printf("Ready queue: ");
+    if (readyQueue->head == NULL) {
+        printf("empty");
+    } else {
+        for (Node *node = readyQueue->head; node != NULL; node = node->next)
+            printf("%sPID %d", node == readyQueue->head ? "" : ", ", node->dat.ID);
+    }
+    printf("\n================\n");
+    pthread_mutex_unlock(&queue_mutex);
+    pthread_mutex_unlock(&machine_mutex);
+}
+#endif
 
 static void request_shutdown_locked(void) {
     pthread_mutex_lock(&dispatch_mutex);
@@ -81,6 +112,8 @@ void* threadClock(void* arg) {
                 for (int z = 0; z < machine->num_hwthreads; z++) {
                     if(machine->cpus[i].cores[j].hwthreads[z].egoera == RUNNING) {
                         machine->cpus[i].cores[j].hwthreads[z].TTL -= 1;
+                        /* Quantum is checked only on timer ticks, so it may be exceeded until the next tick. */
+                        machine->cpus[i].cores[j].hwthreads[z].quantum_left -= 1;
                         if (machine->cpus[i].cores[j].hwthreads[z].TTL <= 0) {
                             machine->cpus[i].cores[j].hwthreads[z].egoera = FINISHED;
                             
@@ -155,17 +188,17 @@ void* processGenerator(void* arg) {
         if (finished) {
             break;
         }
-        uint64_t cycle;
-        cycle = current_cycle;
+        uint64_t cycle = current_cycle;
         pthread_mutex_unlock(&clock_mutex);
 
         // Create PCB with random ID and TTL
         PCB new_process;
         new_process.ID = current_id;
-        new_process.TTL = (rand() % 9) + 1;
+        new_process.TTL = (rand() % 40) + 1;
         new_process.arrival_time = cycle;
         current_id++;
         new_process.egoera = READY;
+        new_process.quantum_left = 0;
 
         // Add the new process to the ProcessQueue      
         pthread_mutex_lock(&queue_mutex);
@@ -197,6 +230,9 @@ void* scheduler(void* arg) {
             printf("Scheduler activated\n");
         #endif
 
+        if (args->policy == POLICY_RR)
+            rr_exit(args->machine, args->readyQueue, args->quantum);
+        uint8_t assigned;
         do {
             pthread_mutex_lock(&queue_mutex);
             selected_node = pickIn(args->readyQueue, args->policy);
@@ -205,6 +241,7 @@ void* scheduler(void* arg) {
             selected_valid = selected_node != NULL;
             if (selected_valid) {
                 selected_process = selected_node->dat;
+                selected_process.quantum_left = args->quantum;
             }
             dispatch_request = 1;
             dispatch_done = 0;
@@ -215,14 +252,13 @@ void* scheduler(void* arg) {
             pthread_mutex_lock(&dispatch_mutex);
             while (!dispatch_done && !finished)
                 pthread_cond_wait(&dispatch_cond, &dispatch_mutex);
-            uint8_t assigned = dispatch_success;
-            uint8_t valid = selected_valid;
-            uint8_t stopped = finished;
+            assigned = dispatch_success;
             pthread_mutex_unlock(&dispatch_mutex);
-            if (stopped || !valid || !assigned)
-                break;
-        } while (1);
+        } while (!finished && selected_valid && assigned);
 
+        #ifdef DEBUG
+            print_state(args->machine, args->readyQueue);
+        #endif
         pthread_mutex_lock(&clock_mutex);
     }
     pthread_mutex_unlock(&clock_mutex);
@@ -291,12 +327,12 @@ void* dispatcher(void* arg) {
     return NULL;
 }
 
-int threads_init(uint8_t *clkfreq, uint64_t duration, uint8_t *timerfreq, int policy, Queues_t *queues, Machine *machine) {
+int threads_init(uint8_t *clkfreq, uint32_t duration, uint8_t *timerfreq, int policy, uint8_t quantum, Queues_t *queues, Machine *machine) {
     max_cycles = duration;
     static SchedulerArgs sched_args;
     static ClkArgs clk_args;
     static DispatcherArgs dsp_args;
-    sched_args = (SchedulerArgs){queues->readyQueue, machine, policy};
+    sched_args = (SchedulerArgs){queues->readyQueue, machine, policy, quantum};
     clk_args = (ClkArgs) {*clkfreq, queues->finishedQueue, machine};
     dsp_args = (DispatcherArgs){queues->readyQueue, queues->finishedQueue, machine};
     tenp_kop++;
