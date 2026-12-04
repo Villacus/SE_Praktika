@@ -14,8 +14,11 @@ static uint8_t hwthreads = 2;
 static uint8_t clkfreq = 1;
 static uint8_t timerfreq = 5;
 static uint16_t duration = 100;
+static uint16_t quantum = 4;
+static uint8_t aging = 5;
 static char policy[] = "fcfs";
 static int scheduling_policy = POLICY_FCFS;
+
 
 
 static void freeQueue(ProcessQueue_t *q) {
@@ -79,12 +82,14 @@ static int init_params(int argc, char *argv[]) {
         }
 
         if (!strcmp(argument, "-duration")) duration = tmp;
+        else if(strcom(argument,"-quantum")) quantum = tmp;
         else if (tmp < 256) {
             if (!strcmp(argument, "-cpus")) cpus = tmp;
             else if (!strcmp(argument, "-cores")) cores = tmp;
             else if (!strcmp(argument, "-hwthreads")) hwthreads = tmp;
             else if (!strcmp(argument, "-clock-freq")) clkfreq = tmp;
             else if (!strcmp(argument, "-timer-freq")) timerfreq = tmp;
+            else if (!strcmp(argument, "-aging")) aging = tmp;
             else {
                 fprintf(stderr, "Error with the argument %s\n", argument);
                 return 1;
